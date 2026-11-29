@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
   id-token: write
 
 jobs:
@@ -18,6 +19,22 @@ jobs:
     steps:
       - name: Check out tagged source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Require successful CodeQL analysis of the release commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release_sha="$(git rev-parse HEAD)"
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${release_sha}/check-runs?filter=latest&per_page=100" |
+            jq -e -s --arg sha "$release_sha" '
+              [.[].check_runs[] | select(.head_sha == $sha and .app.slug == "github-actions")] as $runs
+              | all(["Analyze (actions)", "Analyze (javascript-typescript)"][];
+                  . as $name | ($runs | map(select(.name == $name)) | sort_by(.id) | last // {})
+                  | .status == "completed" and .conclusion == "success")'
+      # A failed, missing or unfinished scan blocks publication. Run CodeQL on
+      # the exact main commit before creating its release tag.
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

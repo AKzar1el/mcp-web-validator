@@ -11,6 +11,7 @@ import test from "node:test";
 const run = promisify(execFile);
 const script = fileURLToPath(new URL("../scripts/deep-audit-optional.mjs", import.meta.url));
 const runOptIn = process.env.MCP_WEB_VALIDATOR_ENABLE_LIVE_SITEONE_TESTS === "1"
+  && process.env.MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP === "1"
   && Boolean(process.env.MCP_WEB_VALIDATOR_SITEONE_BIN);
 
 test("real SiteOne executable produces nonempty bounded JSON on an owned website",

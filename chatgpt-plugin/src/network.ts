@@ -3,6 +3,7 @@
 import { getEncoding } from "encoding-sniffer/sniffer";
 import { HTML_MAX_LENGTH, SERVICE_USER_AGENT } from "./constants";
 import { toPublicHttpUrl } from "./audits";
+import { allowsPublicNetworkTransport, INSECURE_HTTP_DISABLED } from "../../src/network-protocol.js";
 import {
   deliveryResponseHeaders,
   MAX_DELIVERY_HOPS,
@@ -117,6 +118,12 @@ function requireAllowedOrigin(url: URL, allowedOrigin: string | undefined): void
       "scope",
       "Crawl resources must remain on the authorized website origin.",
     );
+  }
+}
+
+function requireSecureTransport(url: URL): void {
+  if (!allowsPublicNetworkTransport(url)) {
+    throw new PublicHtmlFetchError("blocked_url", INSECURE_HTTP_DISABLED);
   }
 }
 
@@ -410,6 +417,7 @@ export async function fetchPublicHtml(
   options: FetchPublicHtmlOptions = {},
 ): Promise<FetchedPublicHtml> {
   const requestedUrl = requirePublicPageUrl(value);
+  requireSecureTransport(requestedUrl);
   requireAllowedOrigin(requestedUrl, options.allowedOrigin);
   let currentUrl = requestedUrl;
   const visited = new Set<string>();
@@ -418,6 +426,7 @@ export async function fetchPublicHtml(
 
   try {
     for (let redirectsFollowed = 0; ; redirectsFollowed += 1) {
+      requireSecureTransport(currentUrl);
       requireAllowedOrigin(currentUrl, options.allowedOrigin);
       if (visited.has(currentUrl.href)) {
         throw new PublicHtmlFetchError("redirect", "The page returned a redirect loop.");
@@ -562,6 +571,7 @@ export async function probePublicHttp(
   beforeRequest?: () => Promise<void>,
 ): Promise<DeliveryInputHop[]> {
   const initial = requirePublicPageUrl(value);
+  requireSecureTransport(initial);
   if (initial.search || initial.hash) {
     throw new PublicHtmlFetchError("invalid_url", "HTTP delivery probes require a query-free URL.");
   }
@@ -572,6 +582,7 @@ export async function probePublicHttp(
   let current = initial;
   try {
     while (observations.length < MAX_DELIVERY_HOPS) {
+      requireSecureTransport(current);
       requireAllowedOrigin(current, initial.origin);
       if (visited.has(current.href)) break;
       visited.add(current.href);
@@ -629,6 +640,7 @@ export async function fetchPublicText(
   options: FetchPublicTextOptions,
 ): Promise<FetchedPublicText> {
   const requestedUrl = requirePublicPageUrl(value);
+  requireSecureTransport(requestedUrl);
   requireAllowedOrigin(requestedUrl, options.allowedOrigin);
   const maxRedirects = options.maxRedirects ?? MAX_PUBLIC_HTML_REDIRECTS;
   const allowCrossOriginRedirects = options.allowCrossOriginRedirects ?? false;
@@ -639,6 +651,7 @@ export async function fetchPublicText(
 
   try {
     for (let redirectsFollowed = 0; ; redirectsFollowed += 1) {
+      requireSecureTransport(currentUrl);
       if (!allowCrossOriginRedirects) requireAllowedOrigin(currentUrl, options.allowedOrigin);
       if (visited.has(currentUrl.href)) {
         throw new PublicHtmlFetchError("redirect", "The resource returned a redirect loop.");

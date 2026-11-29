@@ -513,6 +513,15 @@ afterEach(() => {
 });
 
 describe("MCP HTTP boundary", () => {
+  it("rejects insecure inbound transport before dispatching any tool or consuming budget", async () => {
+    const env = createEnv();
+    const result = await worker.fetch(new Request("http://web-validator-mcp.digestseo.com/mcp", {
+      method: "POST", body: "fixture",
+    }), env, context);
+    expect(result.status).toBe(403);
+    expect(await result.text()).toContain("HTTPS required");
+    expect(env.MCP_RATE_LIMITER.limit).not.toHaveBeenCalled();
+  });
   it("serves independent ChatGPT-style clients without cookies or server-side sessions", async () => {
     const env = createEnv();
     for (const [name, ip] of [

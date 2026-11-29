@@ -106,6 +106,13 @@ environment variable to allow canonical GitHub updates next time.
   `server.json`, and editor/plugin manifests before tagging. Document changes
   in `CHANGELOG.md`.
 - Push a version tag `vX.Y.Z` only from the **exact green main commit**.
+  Before tagging or deploying a proposed production release, verify successful
+  GitHub CodeQL analysis of both JavaScript/TypeScript and Actions on that exact
+  revision. Review and resolve confirmed medium-or-higher exploitable findings
+  promptly; analysis completion alone is not evidence that findings are fixed.
+  The npm publishing workflow fails closed on missing, incomplete or failed
+  CodeQL checks. Apply the same pre-release review to the separately deployed
+  hosted Worker.
   The `publish-npm.yml` workflow uses npm trusted publishing with provenance;
   successful publication triggers `publish-mcp-registry.yml` to update the
   official registry. Verify the actual installed package afterward.

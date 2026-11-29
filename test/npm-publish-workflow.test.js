@@ -13,7 +13,7 @@ test("npm release gate provisions the same pinned browser sandbox as local CI be
   const ci = readFileSync(path.join(root, ".github", "workflows", "ci.yml"), "utf8");
 
   const stages = [
-    "run: npm ci",
+    "name: Install locked dependencies",
     "name: Build screenshot runtime",
     "name: Install pinned screenshot browser",
     "name: Allow only the pinned browser binary to create sandbox user namespaces",
@@ -37,6 +37,21 @@ test("npm release gate provisions the same pinned browser sandbox as local CI be
 
   assert.match(ci, /name: Install pinned screenshot browser/);
   assert.match(ci, /name: Allow only the pinned browser binary to create sandbox user namespaces/);
+});
+
+test("hosted coverage tooling uses the committed integrity lock", () => {
+  const read = (...parts) => readFileSync(path.join(root, ...parts), "utf8");
+  const evidence = read(".github", "workflows", "silver-evidence.yml");
+  const hosted = JSON.parse(read("chatgpt-plugin", "package-lock.json"));
+  const hostedManifest = JSON.parse(read("chatgpt-plugin", "package.json"));
+  const coverage = hosted.packages["node_modules/@vitest/coverage-istanbul"];
+  assert.equal(coverage.dev, true);
+  assert.equal(coverage.version, hosted.packages["node_modules/vitest"].version);
+  assert.equal(coverage.version, hostedManifest.devDependencies["@vitest/coverage-istanbul"]);
+  assert.match(coverage.integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/);
+  assert.doesNotMatch(evidence, /npm install --package-lock-only/);
+  assert.match(evidence, /@vitest\/coverage-istanbul\/package\.json/);
+  assert.match(evidence, /name: Install locked hosted dependencies\s+run: npm ci/);
 });
 
 test("Registry publication uses the trusted successful npm job instead of an event-supplied checkout", () => {

@@ -4,6 +4,10 @@ Status: the current [v1.3.58 release](https://github.com/AKzar1el/mcp-web-valida
 
 ## Current signing identity
 
+The npm tarballs for v1.3.57 and v1.3.58 also have their original SLSA v1 provenance published alongside the release assets as versioned `*.tgz.intoto.jsonl` DSSE envelopes and `*.tgz.sigstore.json` verification bundles. These are copies of the original npm registry attestation, verified on 29 November 2026 against the exact released tarball SHA-512, the tagged source commit, the GitHub Actions publishing-workflow identity, the GitHub OIDC issuer and Sigstore transparency-log evidence. The envelope and bundle contain the same signed payload and signature. This provenance covers the npm tarball only, not the separately built MCPB or other artifacts. For each future release, obtain the original npm provenance from the version's registry attestation URL, verify the full Sigstore bundle and its artifact digest and source/workflow identity, and attach the verified envelope and bundle without changing their signed payload. Continue to sign and verify all distributed artifacts using the release checksum procedure below.
+
+Release-tool qualification remains open. On 29 November 2026, an isolated integrity lock of the existing npm 11.15.0 publishing executable was rejected by dependency review because its bundled tar 7.5.15 is affected by six advisories, including GHSA-23hp-3jrh-7fpw (critical). npm 11.21.3 contains patched tar 7.5.22 but its bundled glob and minimatch remain affected by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249; npm 12.2.3 also contains affected glob/minimatch versions. Do not treat the original version-only publishing pin as an integrity lock or a clean tool audit. Qualify a patched publisher with a committed lock and passing dependency policy before the next release; no release was initiated during this investigation. The hosted Istanbul provider is separately integrity-locked at the matching Vitest version.
+
 Obtain the active Ed25519 [public signing key](release-public.pem) from the authenticated project repository. Its SHA-256 fingerprint, calculated over the DER-encoded SubjectPublicKeyInfo, is:
 
 ```text

@@ -83,8 +83,9 @@ jobs:
           npm_config_ignore_scripts: 'true'
         shell: bash
         run: |
-          npm exec --yes --package=c8@10.1.3 -- c8 --all --src dist --include 'dist/**/*.js' --exclude-after-remap=false --reporter=text-summary --reporter=json-summary --reports-dir "$RUNNER_TEMP/local-coverage" node --test test/*.test.js
+          npm exec --yes --package=c8@10.1.3 -- c8 --all --src dist --src scripts --include 'dist/**/*.js' --include 'scripts/deep-audit-optional.mjs' --exclude-after-remap=false --reporter=text-summary --reporter=json-summary --reports-dir "$RUNNER_TEMP/local-coverage" node --test test/*.test.js
           node scripts/check-coverage-scope.mjs "$RUNNER_TEMP/local-coverage/coverage-summary.json" src
+          node scripts/check-coverage-scope.mjs "$RUNNER_TEMP/local-coverage/coverage-summary.json" scripts/deep-audit-optional.mjs
 
       - name: Check repeatability result
         if: always() && steps.repeat.outcome == 'failure'

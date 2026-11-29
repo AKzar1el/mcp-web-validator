@@ -8,6 +8,7 @@ const summary = JSON.parse(fs.readFileSync(report, "utf8"));
 const root = path.resolve(sourceRoot);
 const shared = sharedRoot ? path.resolve(sharedRoot) : undefined;
 function walk(dir) {
+  if (fs.statSync(dir).isFile()) return [dir];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(file) : entry.isFile() && /\.(?:ts|tsx|js|mjs|cjs)$/.test(file) && !/\.(?:d|test|spec)\.[cm]?[jt]sx?$/.test(file) ? [file] : [];

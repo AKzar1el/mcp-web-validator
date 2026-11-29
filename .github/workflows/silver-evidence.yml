@@ -1,0 +1,170 @@
+name: Silver quality evidence
+
+# Evidence collection only: no publishing, deployments, credentials or tag changes.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/silver-evidence.yml'
+      - 'scripts/check-coverage-scope.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: silver-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-evidence:
+    name: Local build and statement coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Enforce coding standard
+        run: |
+          node scripts/check-coding-style.mjs --self-test
+          node scripts/check-coding-style.mjs
+
+      - name: Build screenshot runtime
+        run: npm run build
+
+      - name: Install pinned screenshot browser
+        run: node --input-type=module -e "import { resolveScreenshotBrowserExecutable } from './dist/screenshot.js'; console.log(await resolveScreenshotBrowserExecutable())"
+
+      - name: Allow only the pinned browser binary to create sandbox user namespaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$(node --input-type=module -e "import { resolveScreenshotBrowserExecutable } from './dist/screenshot.js'; process.stdout.write(await resolveScreenshotBrowserExecutable())")"
+          case "$binary" in
+            "$HOME"/.cache/puppeteer/chrome-headless-shell/linux-*/chrome-headless-shell-linux64/chrome-headless-shell) ;;
+            *) echo "Unexpected browser executable path; refusing AppArmor exception" >&2; exit 1 ;;
+          esac
+          test -x "$binary"
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = "1"
+          sudo tee /etc/apparmor.d/mcp-web-validator-ci-shell >/dev/null <<EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile mcp-web-validator-ci-shell "$binary" flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser -r /etc/apparmor.d/mcp-web-validator-ci-shell
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = "1"
+
+      - name: Compare two clean TypeScript build outputs
+        id: repeat
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv dist "$RUNNER_TEMP/local-first"
+          npm run build
+          diff -qr "$RUNNER_TEMP/local-first" dist
+          echo "Local compiled outputs are byte-identical."
+
+      - name: Measure local statement coverage
+        env:
+          npm_config_ignore_scripts: 'true'
+        shell: bash
+        run: |
+          npm exec --yes --package=c8@10.1.3 -- c8 --all --src dist --include 'dist/**/*.js' --exclude-after-remap=false --reporter=text-summary --reporter=json-summary --reports-dir "$RUNNER_TEMP/local-coverage" node --test test/*.test.js
+          node scripts/check-coverage-scope.mjs "$RUNNER_TEMP/local-coverage/coverage-summary.json" src
+
+      - name: Check repeatability result
+        if: always() && steps.repeat.outcome == 'failure'
+        run: exit 1
+
+  hosted-evidence:
+    name: Hosted build and statement coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: chatgpt-plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.18.0
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            chatgpt-plugin/package-lock.json
+      - name: Install locked root dependencies
+        working-directory: .
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
+      - name: Install locked hosted dependencies
+        run: npm ci
+      - name: Compare two dry-run Worker bundles
+        id: repeat
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-first"
+          npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-second"
+          diff -qr "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-second"
+          echo "Worker bundle outputs are byte-identical."
+
+      # Workers tests support instrumented Istanbul coverage, not native V8.
+      # This dependency is installed only in the disposable CI checkout.
+      - name: Measure hosted statement coverage
+        env:
+          npm_config_ignore_scripts: 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./node_modules/vitest/package.json").version')"
+          npm install --no-save --package-lock=false --ignore-scripts "@vitest/coverage-istanbul@$version"
+          test "$(node -p 'require("./node_modules/vitest/package.json").version')" = "$version"
+          git diff --exit-code -- package.json package-lock.json
+          npm test -- --coverage.enabled --coverage.provider=istanbul --coverage.include='src/**/*.ts' --coverage.exclude='src/**/*.test.ts' --coverage.exclude='src/**/*.spec.ts' --coverage.exclude='src/**/*.d.ts' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reportsDirectory="$RUNNER_TEMP/worker-coverage"
+          node ../scripts/check-coverage-scope.mjs "$RUNNER_TEMP/worker-coverage/coverage-summary.json" src
+
+      - name: Check repeatability result
+        if: always() && steps.repeat.outcome == 'failure'
+        run: exit 1
+
+  editor-evidence:
+    name: Editor build repeatability
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: extensions/vscode
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - run: npm ci
+      - name: Compare two clean editor builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          mv dist "$RUNNER_TEMP/editor-first"
+          npm run build
+          diff -qr "$RUNNER_TEMP/editor-first" dist
+          echo "Editor compiled outputs are byte-identical."
+      - run: npm test

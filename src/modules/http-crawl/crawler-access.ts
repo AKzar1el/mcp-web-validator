@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V03 - bounded, static crawler-access matrix (robots.txt + page directives).
  *

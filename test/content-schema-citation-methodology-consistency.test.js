@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analyzeProvenance, normalizedEvidenceDate, MAX_PROVENANCE_FINDINGS } from "../dist/modules/content-schema/citation-methodology-consistency.js";

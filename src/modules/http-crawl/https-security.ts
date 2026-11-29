@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * P1-13: bounded, offline HTTPS and security evidence from caller-observed
  * HTTP response headers and optional static HTML. Shared by local/Worker.

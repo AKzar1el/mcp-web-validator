@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 const assert = require("node:assert/strict");
 const vscode = require("vscode");
 exports.run = async function () {

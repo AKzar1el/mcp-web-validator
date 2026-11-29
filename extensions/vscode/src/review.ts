@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { parse } from "parse5";
 import { observeMetadata } from "../../../src/modules/content-schema/extract-metadata-consistency.js";
 import { analyzeMetadataConsistency, MAX_METADATA_HTML_BYTES, safeMetadataLabel } from "../../../src/modules/content-schema/metadata-consistency.js";

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // Optional Codexify stdio launcher. Logs/update output must never enter MCP stdout.
 import { spawn } from "node:child_process";
 import path from "node:path";

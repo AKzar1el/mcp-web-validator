@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V02 local opt-in availability history. Separate from site-audit snapshots:
  * stores only ten compact HTTP outcome observations; hosted Worker stays

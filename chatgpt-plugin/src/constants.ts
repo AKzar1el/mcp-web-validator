@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 export const SERVER_VERSION = "0.6.0";
 export const HTML_MAX_LENGTH = 200_000;
 export const CSS_MAX_LENGTH = 200_000;

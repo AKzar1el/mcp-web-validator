@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import postcss, { CssSyntaxError } from "postcss";
 import { SERVICE_USER_AGENT } from "./constants";
 import { readBoundedResponseText, type HtmlMediaType } from "./network";

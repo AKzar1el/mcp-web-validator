@@ -9,6 +9,10 @@ Thank you for improving Web Validator by DigestSEO. Keep changes focused, testab
 - Report suspected vulnerabilities privately according to [SECURITY.md](SECURITY.md).
 - Never commit credentials, tokens, `.env` files, captured private pages, or user data.
 
+## Small tasks for new contributors
+
+Start with the [good first issue list](https://github.com/AKzar1el/mcp-web-validator/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Each scoped task identifies the relevant source or test file, expected behavior, and a local acceptance command. Comment on an issue before beginning to avoid duplicate work. A useful first contribution may be an offline regression test, a reproducible example, or a documentation correction; no production credentials or paid service are needed. Ask for feedback early rather than expanding scope.
+
 ## Repository structure
 
 - `src/` contains the local npm/stdio MCP server. It can work with user-selected workspace files and create screenshots.
@@ -61,6 +65,8 @@ Do not deploy from a contribution branch. A maintainer is responsible for produc
 
 Use the repository's JS/TypeScript conventions: block-scoped `const`/`let` instead of `var`, strict equality (`===`/`!==`) except deliberate `== null` or `!= null` checks, and no committed `debugger` statements. Keep TypeScript strict mode enabled and use explicit input validation at trust boundaries. Follow the [TypeScript handbook](https://www.typescriptlang.org/docs/handbook/variable-declarations.html) for variable declarations and the existing source conventions for naming and layout. These conventions are required for contributed source, tests and scripts. Run `node scripts/check-coding-style.mjs`; CI runs the same AST-based check and its fixture self-test using the locked open-source Oxc JavaScript/TypeScript parser. Formatting preferences not encoded in this check are reviewed in pull requests.
 
+Keep the per-file copyright and SPDX MIT notice at the top of first-party source files (immediately after a shebang, where present). Preserve upstream copyright and licenses in separately licensed generated or third-party files; do not relabel them. Run `node scripts/check-source-headers.mjs` on the staged source inventory. Strict JSON metadata and lockfiles retain the repository license or their own package metadata instead of invalid JSON comments.
+
 ## Pull requests
 
 In the pull request description:
@@ -72,5 +78,13 @@ In the pull request description:
 5. Include real screenshots only when the UI changed.
 
 Keep unrelated refactors out of the same pull request. Use a concise conventional commit-style title such as `fix: block private link targets` or `docs: clarify hosted data flow`.
+
+## Code review requirements
+
+Review the exact proposed commit through its pull request before accepting changes. Reviewers should be people other than the author whenever possible; the project is recruiting independent reviewers and does not yet claim that its historical review rate meets OpenSSF Gold. The target is human non-author review of every substantive change before release, with any urgent exception recorded openly. Automated tests, bots, and AI review are useful supporting checks but do not count as independent human review.
+
+Reviewers must check that the change is necessary and scoped, its implementation and public interfaces are correct, expected failures and trust boundaries are handled, dependencies and licensing are appropriate, and new behavior or fixed defects have meaningful regression tests. Check for sensitive data exposure, unsafe network/file access, input validation, timeout/resource limits, backwards compatibility, and documentation accuracy. For security-sensitive changes inspect the [security assurance case](docs/security-assurance-case.md) and relevant threat boundaries. Record concrete findings on the PR; request changes if a correctness, security, or compatibility issue remains. Approval requires the relevant tests and required CI checks on the reviewed head, no unresolved blocking findings, and a clear rationale that the change is worthwhile. Re-review material changes to the head; release sign-off and deployment are separate decisions. See [release requirements](docs/activation-and-release.md).
+
+Maintainers who can change the central repository or view private reports must keep GitHub 2FA enabled; use passkeys/security keys or authenticator-app TOTP rather than SMS-only authentication. Keep access scoped to the relevant role. Never disclose second-factor or recovery material in review comments.
 
 By contributing, you agree that your contribution is licensed under the repository's [MIT License](LICENSE).

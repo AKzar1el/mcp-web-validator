@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // Opt-in live interoperability check. Contacts an explicitly authorized site
 // through the published hosted MCP, then stores only a disposable local snapshot.
 import assert from "node:assert/strict";

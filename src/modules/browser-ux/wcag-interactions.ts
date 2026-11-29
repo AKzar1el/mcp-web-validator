@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { defaultScreenshotBrowserRuntime, type ScreenshotBrowserRuntime } from "../../screenshot.js";
 import { load } from "cheerio";
 import { reduceAxeEvidence, unavailableAxeEvidence, type AxeSummary } from "./axe-review.js";

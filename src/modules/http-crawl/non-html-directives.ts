@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * P1-11: bounded, offline review of caller-observed HTTP response metadata.
  * Pure module: shared by local stdio and hosted Worker, no fetch or Node APIs.

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 AKzar1el and Web Validator contributors
+# SPDX-License-Identifier: MIT
 name: "Web Validator & SEO Audit"
 description: "W3C HTML/CSS Validator, schema/JSON-LD checker, and Technical SEO Audit MCP Server."
 homepage: "https://github.com/AKzar1el/mcp-web-validator"

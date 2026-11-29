@@ -1,3 +1,5 @@
+# Copyright (c) 2026 AKzar1el and Web Validator contributors
+# SPDX-License-Identifier: MIT
 # Copy to .github/workflows/web-validator.yml in the consuming website repository.
 name: Web Validator metadata gate
 

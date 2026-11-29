@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // Reexport the same pure V06 graph implementation in the hosted Worker.
 export {
   analyzeInternalLinkGraph, emptyInternalLinkGraphReview,

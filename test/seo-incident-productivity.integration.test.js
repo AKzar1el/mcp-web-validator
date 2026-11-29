@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * Synthetic SEO incident workflow that exercises complementary real MCP tools.
  * Verifies actionability, evidence boundaries, privacy and sample-only verdicts;

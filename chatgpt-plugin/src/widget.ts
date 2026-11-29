@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 export const WIDGET_URI = "ui://web-validator/results-v5.html";
 // Keep the previous resource readable for hosts that cached the v4 tool metadata.
 export const LEGACY_WIDGET_URI = "ui://web-validator/results-v4.html";

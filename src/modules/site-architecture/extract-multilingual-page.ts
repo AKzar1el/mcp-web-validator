@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * Local stdio adapter. The shared multilingual analysis module deliberately
  * has no dependency on Cheerio or either runtime's package installation.

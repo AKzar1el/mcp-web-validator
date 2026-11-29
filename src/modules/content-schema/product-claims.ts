@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * P1-04: explicit first-party landing-page promises versus the MCP runtime's
  * actual registered tool metadata. This intentionally does not claim that a

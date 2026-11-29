@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /** V11-FIELD: opt-in fixed Google CrUX API client; no target-URL fetch. */
 import {
   analyzeCruxField, emptyCruxFieldReview, validateCruxQuery,

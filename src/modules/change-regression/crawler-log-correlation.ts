@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V12: bounded, offline correlation of caller-supplied HTTP access records.
  * No IP, URL, user agent, token, log line or timestamp is returned. A bot

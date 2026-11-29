@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V09 local-only browser comparator. Same sanitized HTML, separate mobile and
  * desktop pages, fixed viewports, scripts disabled and deny-all transport.

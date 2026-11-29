@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V01: bounded HTTP response-delivery evidence. All observations are one
  * point in time; the analyzer does not identify verified crawlers or causes.

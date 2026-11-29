@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analyzeHttpDelivery, deliveryResponseHeaders, emptyDeliveryReview, MAX_DELIVERY_HOPS } from "../dist/modules/http-crawl/http-delivery.js";

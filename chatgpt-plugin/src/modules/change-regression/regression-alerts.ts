@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // P2-02 Worker-safe adapter to the exact shared, dependency-free M05
 // manual regression/alert-preview evaluator. No scheduler, webhook, email or
 // stateful integration is imported or enabled by this module.

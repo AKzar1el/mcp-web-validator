@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // Bounded offline canary for a newly built activation candidate.
 import assert from "node:assert/strict";
 import path from "node:path";

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { reviewDocument } = require("../dist/review.cjs");

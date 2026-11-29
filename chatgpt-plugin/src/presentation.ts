@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { z } from "zod";
 
 export const resultKindSchema = z.enum(["html", "css", "seo", "schema", "links", "report", "site"]);

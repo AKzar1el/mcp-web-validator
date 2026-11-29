@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");

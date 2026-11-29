@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   analyzeCrawlerAccess, isAllowedForFetcher, emptyCrawlerAccessReview,

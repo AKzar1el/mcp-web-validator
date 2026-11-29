@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "mcp-web-validator-chatgpt",

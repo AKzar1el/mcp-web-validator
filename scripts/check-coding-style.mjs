@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import fs from "node:fs";
 import path from "node:path";
 import { parseSync } from "oxc-parser";

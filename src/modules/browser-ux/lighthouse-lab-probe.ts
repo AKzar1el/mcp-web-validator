@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V11-LAB: execute the real Lighthouse engine against one inert HTML sample,
  * through a one-off loopback proxy that serves only a synthetic invalid domain.

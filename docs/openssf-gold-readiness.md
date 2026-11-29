@@ -37,6 +37,6 @@ On 29 November 2026 the project owner subsequently confirmed satisfaction of the
 - Maintain the CI source-notice checks and preserve upstream generated-file licenses.
 - Maintain scoped statement and branch coverage above the Gold thresholds on current source.
 - Retain reproducible output hashes from independent clean builds of the same source when the build inputs or production code change.
-- Review secure-by-default network behavior. This diagnostic product intentionally supports HTTP targets; verify whether explicit insecure-target configuration is enforced across the local, hosted, redirect and auxiliary network paths before changing the criterion. Do not silently remove the HTTP diagnostic capability or claim it is disabled by default when it is not.
+- Maintain secure-by-default network behavior established in [PR #561](https://github.com/AKzar1el/mcp-web-validator/pull/561) and [release v1.3.58](https://github.com/AKzar1el/mcp-web-validator/releases/tag/v1.3.58): live external HTTP requires explicit operator opt-in, guarded HTTPS downgrades are blocked, and offline HTTP observations remain supported. The release and deployed hosted endpoint were verified on 29 November 2026. Retain these transport regressions when changing network paths.
 - Retain secure 2FA and verify it when maintainer access changes.
 - Obtain and retain evidence of a second significant unassociated contributor, and retain the owner-attested continuity and human review records. No new release or deployment is needed solely for the badge.

@@ -1,6 +1,6 @@
 # OSPS Baseline evidence register
 
-Assessment version: [OSPS Baseline v2026.08.28](https://baseline.openssf.org/versions/2026-08-28.html). Reviewed 29 November 2026. [Level 1 was awarded at 100%](https://www.bestpractices.dev/en/projects/17270/baseline-1) after the owner authorized removing the main ruleset bypass. Level 2 is in progress. This is a self-assessment, not an independent certification.
+Assessment version: [OSPS Baseline v2026.08.28](https://baseline.openssf.org/versions/2026-08-28.html). Reviewed 29 November 2026. [Level 1](https://www.bestpractices.dev/en/projects/17270/baseline-1), [Level 2](https://www.bestpractices.dev/en/projects/17270/baseline-2), and [Level 3](https://www.bestpractices.dev/en/projects/17270/baseline-3) were awarded at 100% after the corresponding controls were implemented. This is a self-assessment, not an independent certification.
 
 | Control | Evidence |
 | --- | --- |
@@ -18,8 +18,8 @@ Level 2 evidence: [dependency selection and tracking](../CONTRIBUTING.md#depende
 - [Security policy](../SECURITY.md) defines current-version support, end of security support, credential storage/access/rotation, SCA and SAST thresholds. [Governance](../GOVERNANCE.md) requires review before granting elevated access.
 - The repository contains all three first-party surfaces in one source tree, with no submodules; the multi-repository control QA-04.02 is not applicable.
 - Workflow event inputs are bounded: registry recovery dispatch accepts main/version-tag context only, npm publication checks the tag against the package version, and DCO rechecks accept a positive PR number and validate repository/base/head before use. No collaborator-provided shell code is interpolated.
-- A historical human review rate or continuity attestation is not the same as mandatory per-merge non-author approval. QA-07.01 requires actual enforced human approval of every merge. The owner is currently the sole write-capable collaborator; do not claim this requirement until a second eligible human is available and the required-review rule is enabled.
-- SCA/SAST controls require actual successful required checks and merge-blocking thresholds; policy text alone is not enforcement. See the active main ruleset before claiming the controls met.
+- The active [main ruleset](https://github.com/AKzar1el/mcp-web-validator/rules/21005588) requires one non-author approval, independent approval of the latest push, stale approval dismissal, resolved review threads and current required CI; there are no bypass actors. This enforces QA-07.01. The owner remains the sole write-capable maintainer; owner-authored PRs cannot merge until an eligible reviewer is available. No actual independent review or post-change merge is claimed.
+- The same active ruleset requires dependency review, both Socket checks, both CodeQL analyses, DCO authorization, and local/hosted CI. CodeQL blocks high-or-higher security alerts and errors. Configuration readback establishes enforcement; the actual required results still have to pass for every proposed change.
 - The scoped [OpenVEX statement](vex.json) records the previously reviewed editor packaging dependency finding. It does not dismiss the open advisory or make a general assertion about minimatch.
 - For released compiled artifacts, deliver a version-specific SBOM generated from the actual artifact or verified locked dependency inventory. Include it with release verification material; distinguish bundled dependencies from dependencies resolved during installation, and document scope and any exclusions. Do not claim historical or hosted artifact inventories that were not verified.
 

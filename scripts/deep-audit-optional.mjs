@@ -99,6 +99,11 @@ async function siteoneExecutable(name) {
 }
 
 async function executePlan(plan) {
+  // SiteOne controls its own redirect/subresource transports. Until it can be
+  // constrained to HTTPS end-to-end, execution requires explicit insecure-HTTP consent.
+  if (process.env.MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP !== "1") {
+    throw new Error("SiteOne may follow insecure HTTP links. Configure MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP=1 for explicitly authorized diagnostics, or use dry run.");
+  }
   await mkdir(plan.directory, { recursive: true });
   const runDir = await mkdtemp(path.join(plan.directory, "run-"));
   const binary = await siteoneExecutable(plan.executable);

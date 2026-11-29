@@ -1,12 +1,41 @@
 // Copyright (c) 2026 AKzar1el and Web Validator contributors
 // SPDX-License-Identifier: MIT
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchPublicHtml, fetchPublicText, PublicHtmlFetchError, readBoundedResponseText } from "./network";
+import { fetchPublicHtml, fetchPublicText, probePublicHttp, PublicHtmlFetchError, readBoundedResponseText } from "./network";
+import { checkBrokenLinksDetailed } from "./audits";
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+describe("explicit external HTTP transport configuration", () => {
+  it("blocks all hosted live HTTP fetch paths before any network request", async () => {
+    vi.stubEnv("MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP", "true");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const target = "http://example.com/";
+    await expect(fetchPublicHtml(target)).rejects.toMatchObject({ code: "blocked_url" });
+    await expect(fetchPublicText(target, { allowedOrigin: target.slice(0, -1), maxBytes: 1024, acceptedContentTypes: ["text/plain"] })).rejects.toMatchObject({ code: "blocked_url" });
+    await expect(probePublicHttp(target)).rejects.toMatchObject({ code: "blocked_url" });
+    const result = await checkBrokenLinksDetailed('<a href="http://example.com/">HTTP</a>', undefined, 1);
+    expect(result.links[0]).toMatchObject({ status: "blocked", ok: false, message: expect.stringContaining("disabled by default") });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("permits deliberately configured HTTP without allowing private targets or HTTPS downgrades", async () => {
+    vi.stubEnv("MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP", "1");
+    const fetchMock = vi.fn(async (target: URL) => target.protocol === "https:"
+      ? new Response(null, { status: 302, headers: { location: "http://example.com/insecure" } })
+      : htmlResponse());
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchPublicHtml("http://example.com/")).resolves.toMatchObject({ finalUrl: "http://example.com/" });
+    await expect(fetchPublicHtml("http://127.0.0.1/")).rejects.toMatchObject({ code: "blocked_url" });
+    await expect(fetchPublicHtml("https://example.com/")).rejects.toMatchObject({ code: "redirect" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 function htmlResponse(html = "<!doctype html><title>Example</title>", init: ResponseInit = {}) {

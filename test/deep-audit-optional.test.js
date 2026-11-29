@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { buildDeepAuditPlan } from "../scripts/deep-audit-optional.mjs";
+
+test("optional external crawler cannot execute without explicit insecure HTTP configuration", () => {
+  const env = { ...process.env };
+  delete env.MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP;
+  const script = fileURLToPath(new URL("../scripts/deep-audit-optional.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [script, "--engine=siteone", "--url=https://example.com/", "--allow-host=example.com", "--execute"], { encoding: "utf8", timeout: 5000, env });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP=1/);
+});
 
 test("SiteOne integration is capped, single-threaded and free of LLM keys", () => {
   const result = buildDeepAuditPlan({

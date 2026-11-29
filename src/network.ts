@@ -6,6 +6,7 @@ import { BlockList, isIP } from "node:net";
 import * as path from "node:path";
 import { getEncoding } from "encoding-sniffer/sniffer";
 import { Agent } from "undici";
+import { allowsPublicNetworkTransport, INSECURE_HTTP_DISABLED } from "./network-protocol.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_REDIRECTS = 5;
@@ -266,6 +267,12 @@ export async function resolvePublicHttpUrl(input: string | URL): Promise<Resolve
   }
 
   const literalFamily = isIP(hostname);
+  if (literalFamily && !isPublicAddress(hostname, literalFamily)) {
+    throw new PublicUrlError(`URL hostname resolves to non-public address ${hostname}`);
+  }
+  if (!allowsPublicNetworkTransport(parsed)) {
+    throw new PublicUrlError(INSECURE_HTTP_DISABLED);
+  }
   const resolvedAddresses = literalFamily
     ? [{ address: hostname, family: literalFamily }]
     : await withTimeout(
@@ -673,6 +680,9 @@ export async function fetchPublicHttp(
     }
     await cancelResponseBody(response);
     await dispatcher.close();
+    if (currentTarget.url.protocol === "https:" && redirectUrl.protocol === "http:") {
+      throw new PublicUrlError("An HTTPS-to-HTTP redirect was blocked.");
+    }
     const nextTarget = await withAbortSignal(() => resolvePublicHttpUrl(redirectUrl), requestSignal);
     if (nextTarget.url.origin !== currentTarget.url.origin && requestHeaders) {
       // Manual redirect handling does not apply Fetch's cross-origin

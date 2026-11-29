@@ -10,7 +10,7 @@ import * as path from "node:path";
 import * as net from "node:net";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { assertPublicHttpUrl, fetchPublicText, readResponseText, readTextFile } from "../dist/network.js";
+import { assertPublicHttpUrl, fetchPublicHttp, fetchPublicText, readResponseText, readTextFile } from "../dist/network.js";
 import { captureScreenshots } from "../dist/screenshot.js";
 import { checkBrokenLinks, isUnverifiedLinkStatus } from "../dist/seo-auditor.js";
 import { validateCssContent, validateHtmlContent } from "../dist/w3c-validator.js";
@@ -166,7 +166,6 @@ test("public URL policy blocks local, reserved, credentialed, and custom-port ta
     await assert.rejects(assertPublicHttpUrl(url), /not public|credentials|ports|address/i);
   }
 
-  assert.equal((await assertPublicHttpUrl("http://1.1.1.1:80/")).href, "http://1.1.1.1/");
   assert.equal((await assertPublicHttpUrl("https://1.1.1.1:443/")).href, "https://1.1.1.1/");
   assert.equal((await assertPublicHttpUrl("https://1.1.1.1/path#fragment")).href, "https://1.1.1.1/path");
   for (const url of ["https://192.0.0.9/", "https://192.0.0.10/"]) {
@@ -189,6 +188,37 @@ test("public URL policy blocks local, reserved, credentialed, and custom-port ta
     "https://[2001:30::1]/",
   ]) {
     assert.equal((await assertPublicHttpUrl(url)).href, url);
+  }
+});
+
+test("external HTTP requires exact explicit operator configuration and never permits HTTPS downgrade", async () => {
+  const key = "MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP";
+  const original = process.env[key];
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (target) => {
+    requests.push(String(target));
+    return String(target).startsWith("https:")
+      ? new Response(null, { status: 302, headers: { location: "http://1.1.1.1/next" } })
+      : new Response("fixture", { headers: { "content-type": "text/plain" } });
+  };
+  try {
+    delete process.env[key];
+    await assert.rejects(fetchPublicHttp("http://1.1.1.1/"), /disabled by default/);
+    process.env[key] = "true";
+    await assert.rejects(fetchPublicHttp("http://1.1.1.1/"), /disabled by default/);
+    assert.deepEqual(requests, []);
+    process.env[key] = "1";
+    assert.equal((await assertPublicHttpUrl("http://1.1.1.1:80/")).href, "http://1.1.1.1/");
+    const result = await fetchPublicHttp("http://1.1.1.1/");
+    assert.equal(await result.response.text(), "fixture");
+    await assert.rejects(fetchPublicHttp("http://127.0.0.1/"), /non-public/);
+    await assert.rejects(fetchPublicHttp("https://1.1.1.1/"), /HTTPS-to-HTTP/);
+    assert.deepEqual(requests, ["http://1.1.1.1/", "https://1.1.1.1/"]);
+  } finally {
+    if (original === undefined) delete process.env[key];
+    else process.env[key] = original;
+    globalThis.fetch = originalFetch;
   }
 });
 
@@ -2402,13 +2432,14 @@ test("local screenshot rendering permits only contained files and public network
     pathToFileURL(fixture.nestedImage).href,
     pathToFileURL(escapedPath).href,
     pathToFileURL(fixture.outsideFile).href,
-    "http://1.1.1.1/asset.css",
+    "https://1.1.1.1/asset.css",
     "http://127.0.0.1/private.js",
     "http://10.0.0.1/private.js",
     "http://[fc00::1]/private.js",
     "data:text/css,body%7Bcolor%3Ablack%7D",
     "blob:null/screenshot-fixture",
     "ftp://example.com/unsupported",
+    "http://1.1.1.1/insecure.css",
   ];
 
   const { result, state } = await withMockedScreenshotBrowser(requestUrls, undefined, async (browserState, browserRuntime) => ({
@@ -2426,13 +2457,14 @@ test("local screenshot rendering permits only contained files and public network
   assert.equal(state.requests[2].resolution.continued, 1, "descendant asset is allowed");
   assert.equal(state.requests[3].resolution.aborted, 1, "parent-directory escape is blocked");
   assert.equal(state.requests[4].resolution.aborted, 1, "absolute file outside the boundary is blocked");
-  assert.equal(state.requests[5].resolution.continued, 1, "public HTTP subrequest is allowed");
+  assert.equal(state.requests[5].resolution.continued, 1, "public HTTPS subrequest is allowed");
   assert.equal(state.requests[6].resolution.aborted, 1, "loopback HTTP subrequest is blocked");
   assert.equal(state.requests[7].resolution.aborted, 1, "private IPv4 subrequest is blocked");
   assert.equal(state.requests[8].resolution.aborted, 1, "private IPv6 subrequest is blocked");
   assert.equal(state.requests[9].resolution.continued, 1, "data URL is allowed");
   assert.equal(state.requests[10].resolution.continued, 1, "blob URL is allowed");
   assert.equal(state.requests[11].resolution.aborted, 1, "unsupported scheme is blocked");
+  assert.equal(state.requests[12].resolution.aborted, 1, "public HTTP subrequest is blocked by default");
 });
 
 test("local screenshot rendering permits contained paths starting with two dots", async (t) => {

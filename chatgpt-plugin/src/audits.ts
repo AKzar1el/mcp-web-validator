@@ -3,6 +3,7 @@
 import * as cheerio from "cheerio";
 import ipaddr from "ipaddr.js";
 import { HOSTED_MAX_LINKS, SERVICE_USER_AGENT } from "./constants";
+import { allowsPublicNetworkTransport, INSECURE_HTTP_DISABLED } from "../../src/network-protocol.js";
 import { getPrimaryLanguageSubtag, isKnownPrimaryLanguageSubtag, isRegisteredGrandfatheredILanguageTag, isWellFormedPrivateUseLanguageTag } from "./language-subtags";
 
 export type AuditSeverity = "error" | "warning" | "info";
@@ -1029,6 +1030,9 @@ function redactedLinkResultUrl(url: URL): string {
 async function fetchStatus(url: URL): Promise<LinkStatus> {
   // Preserve the full URL for the request; omit sensitive URL fields in results.
   const displayUrl = redactedLinkResultUrl(url);
+  if (!allowsPublicNetworkTransport(url)) {
+    return { url: displayUrl, status: "blocked", ok: false, message: INSECURE_HTTP_DISABLED };
+  }
   const execute = async (method: "HEAD" | "GET") => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

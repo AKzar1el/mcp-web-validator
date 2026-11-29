@@ -4362,6 +4362,11 @@ function createServer(env: Env, siteAuditRateLimitKey: string) {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.protocol !== "https:") {
+      return new Response("HTTPS required.\n", {
+        status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
     if (url.pathname === "/") {
       return new Response("Web Validator by DigestSEO MCP server. Connect with streamable HTTP at /mcp.\n", {
         headers: { "content-type": "text/plain; charset=utf-8" },

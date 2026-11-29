@@ -197,6 +197,12 @@ For tighter local-file validation scope, optionally set `MCP_WEB_VALIDATOR_WORKS
 
 See the published [privacy policy](https://digestseo.com/privacy/) for data-handling details and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
+### Secure network defaults
+
+Live outbound public network operations default to HTTPS. Plain HTTP targets, links and browser subresources are blocked unless the operator explicitly sets `MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP=1` in the local server environment or the hosted Worker's deployment environment. The hosted service itself requires incoming HTTPS regardless of this setting. HTTPS-to-HTTP redirect downgrades are not followed by the guarded fetch clients, even with opt-in. Private destinations and custom ports remain blocked. HTTP URLs in supplied offline observations, markup, and diagnostic reports can still be analyzed without making a request.
+
+Use the opt-in only to diagnose a deliberately authorized HTTP site, never for confidential inputs. Set the variable to `1` only for that diagnostic environment and remove it afterward. The optional external SiteOne crawler also requires this opt-in for actual execution because its internal requests are not controlled by the guarded transport; its dry-run planning remains available without the setting. The local browser proxy and synthetic offline lab use loopback-only interprocess communication; optional Nu loopback checking is explicitly configured by the user and never exposed as a public network listener.
+
 ## Configure a local client
 
 ### Claude Desktop

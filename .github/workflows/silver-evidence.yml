@@ -119,9 +119,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-first"
-          npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-second"
-          diff -qr "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-second"
+          # Repeat with the same output path: Wrangler emits path-dependent
+          # README and source-map metadata. Compare every byte, unchanged.
+          npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-build"
+          mv "$RUNNER_TEMP/worker-build" "$RUNNER_TEMP/worker-first"
+          npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-build"
+          diff -qr "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-build"
           echo "Worker bundle outputs are byte-identical."
 
       # Workers tests support instrumented Istanbul coverage, not native V8.

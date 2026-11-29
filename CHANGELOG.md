@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## [Unreleased]
 
+## [1.3.58] - 2026-11-29
+
+### Security and compatibility
+
+- Require HTTPS by default for public network requests, including link checks,
+  live probes and browser subresources. Set the operator-controlled
+  `MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP=1` only for intentional HTTP diagnostics.
+- Block HTTPS-to-HTTP redirect downgrades and preserve existing private-address,
+  credential and custom-port restrictions. Offline HTTP observations remain supported.
+- Require explicit opt-in for the optional external SiteOne crawler's execution;
+  dry-run planning remains available. Hosted MCP requests require HTTPS.
+- Add regression tests, scoped coverage evidence and reproducible build verification.
+
 ## [1.3.57] - 2026-11-23
 
 ### Validated optional engines

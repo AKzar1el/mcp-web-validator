@@ -79,4 +79,35 @@ describe("P1-05 hosted citation/dataset/method provenance analysis", () => {
     expect(JSON.stringify(r).length).toBeLessThan(14_000);
     expect(r).toEqual(analyzeProvenance(pages));
   });
+
+  it("extracts bounded JSON-LD citations and datasets, without dereferencing sources", () => {
+    const graph = { "@graph": [
+      { "@type": ["https://schema.org/ScholarlyArticle", 7], datePublished: "2026-11-01", dateModified: "not-a-date", citation: [source, { identifier: "study_26", "@id": source }, { identifier: "unsafe", url: "https://user:FAKE_TOKEN@example.com/" }] },
+      { "@type": "Dataset", identifier: "query_sample", version: "v2", dateModified: "2026-11-10", measurementTechnique: "Unverified prose" },
+      { "@type": "Organization", citation: "https://example.com/ignored" },
+      null,
+    ] };
+    const observed = observeProvenancePage(html('<time itemprop="dateModified" datetime="2026-11-12">Updated</time>',
+      '<script type="application/ld+json">' + JSON.stringify(graph) + '</script>'), page);
+    expect(observed.citations).toEqual([{ url: source }, { id: "study_26", url: source }, { id: "unsafe" }]);
+    expect(observed.datasets).toEqual([{ id: "query_sample", version: "v2", as_of: "2026-11-10" }]);
+    expect(observed.published_dates).toEqual(["2026-11-01"]);
+    expect(observed.modified_dates).toEqual(["2026-11-12"]);
+    expect(observed.invalid_dates).toBe(1);
+    expect(observed.methodologies).toEqual([]);
+    expect(JSON.stringify(observed)).not.toContain("FAKE_TOKEN");
+  });
+
+  it("reports malformed or oversized JSON-LD evidence as truncated rather than trusted", () => {
+    const tooManyCitations = { "@type": "Article", citation: Array.from({ length: 18 }, (_, i) => `https://example.com/source/${i}`) };
+    const head = '<script type="application/ld+json">{invalid</script>'
+      + '<script type="application/ld+json">' + "x".repeat(20_001) + '</script>'
+      + '<script type="application/ld+json">' + JSON.stringify(tooManyCitations) + '</script>';
+    const observed = observeProvenancePage(html("<p>Report</p>", head), page);
+    expect(observed.declarations_truncated).toBe(true);
+    expect(observed.citations).toHaveLength(16);
+    expect(observed.eligible).toBe(true);
+    expect(observeProvenancePage("", page).eligible).toBe(false);
+    expect(observeProvenancePage(html(body), "https://user:FAKE_TOKEN@example.com/").eligible).toBe(false);
+  });
 });

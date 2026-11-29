@@ -24,10 +24,10 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.9.0",
+    "@cloudflare/vitest-plugin": "^1.9.2",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1",
-    "wrangler": "^4.166.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.168.0"
   },
   "overrides": {
     "undici": "^7.30.1",

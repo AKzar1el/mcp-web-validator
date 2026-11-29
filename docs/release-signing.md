@@ -1,10 +1,20 @@
 # Release signing and verification
 
-Status: documented process for future signed releases and signed attestations of existing releases. The current v1.3.57 release has not been verified as signed under this process. npm provenance and a verified Git commit are complementary evidence, not a substitute for independently signing the source and all distributed deliverables.
+Status: the existing [v1.3.57 release](https://github.com/AKzar1el/mcp-web-validator/releases/tag/v1.3.57) received a retrospectively dated Ed25519-signed checksum manifest on 29 November 2026. It covers the exact tagged source archive, the original npm tarball, the original MCPB bundle, and the release identity. The original tag, publication date, and MCPB asset are unchanged. npm provenance and a verified Git commit remain complementary evidence, not a substitute for independently signing the source and all distributed deliverables.
+
+## Current signing identity
+
+Obtain the active Ed25519 [public signing key](release-public.pem) from the authenticated project repository. Its SHA-256 fingerprint, calculated over the DER-encoded SubjectPublicKeyInfo, is:
+
+```text
+479e04e0946c5d3b7664ad7741909ce828bf191dec5b9381dcd38f3430c2fa64
+```
+
+The same public key is attached to v1.3.57 for convenience. Verify its fingerprint against this independently retrieved repository copy before trusting any signature. The dedicated private signing key is encrypted under the maintainer's Windows user account with CurrentUser DPAPI and held in an owner-only local directory, separate from the public distribution infrastructure. No private key is stored in the repository, CI, GitHub releases, or npm.
 
 ## Maintainer procedure
 
-Use an offline or separately controlled trusted workstation with OpenSSL 3.x and GNU coreutils. Keep the dedicated private signing key off GitHub, npm, distribution servers, and CI. Do not reuse personal login or SSH keys. Generate it locally in a private directory with restrictive permissions; the following commands prompt for an encryption passphrase:
+Use an offline or separately controlled trusted workstation with OpenSSL 3.x and GNU coreutils, or a local signer that produces compatible raw Ed25519 signatures. Keep the dedicated private signing key off GitHub, npm, distribution servers, and CI. Do not reuse personal login or SSH keys. Reuse the current signing identity until an authenticated key rotation is documented. If creating a new identity under an authorized rotation, generate it locally in a private directory with restrictive permissions; the following commands prompt for an encryption passphrase:
 
 ```sh
 umask 077
@@ -14,6 +24,8 @@ openssl pkey -pubin -in release-public.pem -outform DER | openssl dgst -sha256
 ```
 
 Back up the encrypted private key under the authorized private recovery arrangement. Publish only the public key and its SHA-256 fingerprint via an independently authenticated project channel. Never upload the private key, passphrase or recovery instructions.
+
+For the current Windows-protected key, the maintainer's local signing procedure unprotects the PKCS#8 key only in process memory using Windows CurrentUser DPAPI, derives the Ed25519 public key, checks the published fingerprint, and uses Node.js `crypto.sign(null, manifestBytes, privateKey)` to produce the raw 64-byte detached signature. Never pass private key material as a command-line argument or write a decrypted key to disk. Use an independently encrypted recovery copy under the private continuity arrangement; a DPAPI blob alone is not a portable recovery backup.
 
 For each public release, first complete the normal release qualification. Record the exact version and source commit in a plain-text `RELEASE-IDENTITY` file. Include the precise download URLs and names of all distributed deliverables. Prepare an exact source archive of that commit, the exact published npm tarball, the distributed MCPB bundle if applicable, and the exact VSIX or other generated deliverable if one is published. Verify the artifact bytes against the intended release and provenance before signing. Do not sign arbitrary downloads, mutable latest URLs, or a bundle built from a different commit. Use versioned filenames in one clean directory; keep the private key outside that directory.
 
@@ -28,7 +40,7 @@ Replace VERSION with the actual release version and include every applicable pub
 
 ## User verification
 
-Obtain the public key from the project's authenticated release-signing location; compare its DER SHA-256 fingerprint against a separately trusted maintainer announcement. Do not trust a key solely because it is supplied alongside an untrusted signature.
+Obtain `release-public.pem` from the authenticated project repository as described above, and download `RELEASE-IDENTITY`, `SHA256SUMS`, `SHA256SUMS.sig`, and the expected release artifacts from the versioned release. Compare the public key's DER SHA-256 fingerprint against the trusted project fingerprint. Do not trust a key solely because it is supplied alongside an untrusted signature. For v1.3.57 use the attached signed `mcp-web-validator-1.3.57-source.tar.gz`, not the automatically generated GitHub source archive links.
 
 ```sh
 openssl pkey -pubin -in release-public.pem -outform DER | openssl dgst -sha256
@@ -38,4 +50,4 @@ sha256sum --check SHA256SUMS
 
 Verify the manifest signature before interpreting its listed paths. Run the checksum command in a clean directory containing the expected release files, review the authenticated `RELEASE-IDENTITY`, and reject missing files, incorrect versions, unexpected paths, or any checksum failure. A successful signature and hash check establishes authenticity relative to the trusted public key and integrity of the listed bytes; it is not an independent audit of the code.
 
-The commands were qualified with disposable synthetic artifacts and an ephemeral test key: the valid signature and all three hashes verified, a changed artifact failed its hash check, and a changed manifest failed signature verification. No production signing key or actual release signature was created during that qualification.
+Initial qualification used disposable synthetic artifacts and an ephemeral test key. On 29 November 2026 the actual v1.3.57 manifest was signed on the separately controlled maintainer workstation; independent public-key verification succeeded for the signature and all four checksums, and a modified manifest was rejected. The original npm tarball was checked against the registry's SHA-512 integrity and its source commit matched the annotated release tag. All 67 executable JavaScript files and the optional CLI script matched byte-for-byte between the npm tarball and MCPB bundle. The original MCPB SHA-256 and all seven remote release asset digests were verified after upload. The detached signature is dated honestly as retrospective; the pre-existing Git tag itself remains unsigned.

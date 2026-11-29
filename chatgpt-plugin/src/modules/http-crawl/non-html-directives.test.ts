@@ -79,6 +79,17 @@ describe("P1-11 shared pure HTTP directive analysis under the hosted Worker bund
     expect(data.conflicting_canonical_resources).toBe(0);
   });
 
+  it("decodes quoted relation escapes and ignores incomplete quoted values", () => {
+    const valid = analyzeHttpDirectives([observed({
+      link: [String.raw`<https://sample.example/report>; rel="alternate\" can\onical"`],
+    })]);
+    expect(valid.resources[0].canonical_state).toBe("one");
+    const malformed = analyzeHttpDirectives([observed({
+      link: [String.raw`<https://sample.example/report>; rel="canonical alternate\"`],
+    })]);
+    expect(malformed.resources[0].canonical_state).toBe("absent");
+  });
+
   it("does not leak credentials, URL paths or header values", () => {
     const secret = "MCP_PRIVATE_TOKEN_P111";
     const data = analyzeHttpDirectives([observed({

@@ -1,0 +1,28 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/AKzar1el/mcp-web-validator/blob/main/docs/vex.json",
+  "author": "Web Validator project security evidence record",
+  "timestamp": "2026-11-29T19:56:36Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-118764",
+        "aliases": ["GHSA-g3hv-75wg-m249"]
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/digestseo-web-validator@0.1.0",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/minimatch@10.2.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Scope is the VS Code packaging path in mcp-web-validator source commit 56437bed7015c215e40e262102d10aae32026603 and unchanged editor lockfile on 95ab8c217843c96554960229a74ced2adcf83c1e. The exact minimatch 10.2.6 is a development-only transitive dependency of @vscode/vsce 4.1.1, absent from the local and hosted lockfiles at this version. The advisory requires optimizationLevel >= 2; all four reviewed exact vsce calls use {dot:true}, and minimatch defaults to optimizationLevel 1. The affected preprocessing branch is not reached by that reviewed packaging path. This is not a claim that minimatch is fixed or safe in other contexts. Keep the alert open, seek a compatible upstream fix, and reassess on any packaging or dependency change. Evidence: https://github.com/AKzar1el/mcp-web-validator/blob/main/docs/security-assurance-case.md and https://github.com/advisories/GHSA-g3hv-75wg-m249."
+    }
+  ]
+}

@@ -18,6 +18,8 @@ As of 29 November 2026, [AKzar1el](https://github.com/AKzar1el) is the sole proj
 
 ## Continuity
 
+Before granting escalated permissions to any contributor, a maintainer must review their identity and substantive contribution history, reason for access, required scope, security practices (including secure 2FA), and conflicts or risks. Record the decision and scoped role in the private access register, update the public sensitive-resource roster, and require explicit owner approval. Grant no unnecessary privileges; review access quarterly and revoke promptly when no longer needed. Reviewers and contributors do not automatically receive sensitive-resource access.
+
 The owner confirmed on 29 November 2026 that a private recovery/succession arrangement exists to allow authorized continuation of issue management, acceptance of changes and software releases within one week of confirmed loss of support. Keep the recovery instructions, successor identities, credentials and legal documents private. Review recovery access when project infrastructure or maintainership changes; use appropriately scoped access and never publish personal account passwords or secret keys.
 
 In a subsequent owner confirmation on 29 November 2026, the owner attested that the project satisfies the OpenSSF Gold bus-factor requirement (at least two people with sufficient project knowledge and competence to avoid a single-person dependency). This is an owner self-assessment, not an independently observed succession drill or a claim that a second account currently has repository write permission. The owner is responsible for maintaining the arrangement. This attestation does not establish the separate significant, unassociated contributor criterion.

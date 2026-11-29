@@ -1,6 +1,6 @@
 # Release signing and verification
 
-Status: the existing [v1.3.57 release](https://github.com/AKzar1el/mcp-web-validator/releases/tag/v1.3.57) received a retrospectively dated Ed25519-signed checksum manifest on 29 November 2026. It covers the exact tagged source archive, the original npm tarball, the original MCPB bundle, and the release identity. The original tag, publication date, and MCPB asset are unchanged. npm provenance and a verified Git commit remain complementary evidence, not a substitute for independently signing the source and all distributed deliverables.
+Status: the current [v1.3.58 release](https://github.com/AKzar1el/mcp-web-validator/releases/tag/v1.3.58) has an independently verified Ed25519-signed checksum manifest covering the exact tagged source archive, the original npm tarball, the original MCPB bundle, and the release identity. The previous v1.3.57 release received a retrospectively dated signature on 29 November 2026 without changing the original tag, publication date, or MCPB asset. npm provenance and a verified Git commit remain complementary evidence, not a substitute for independently signing the source and all distributed deliverables.
 
 ## Current signing identity
 
@@ -10,7 +10,7 @@ Obtain the active Ed25519 [public signing key](release-public.pem) from the auth
 479e04e0946c5d3b7664ad7741909ce828bf191dec5b9381dcd38f3430c2fa64
 ```
 
-The same public key is attached to v1.3.57 for convenience. Verify its fingerprint against this independently retrieved repository copy before trusting any signature. The dedicated private signing key is encrypted under the maintainer's Windows user account with CurrentUser DPAPI and held in an owner-only local directory, separate from the public distribution infrastructure. No private key is stored in the repository, CI, GitHub releases, or npm.
+The same public key is attached to v1.3.57 and v1.3.58 for convenience. Verify its fingerprint against this independently retrieved repository copy before trusting any signature. The dedicated private signing key is encrypted under the maintainer's Windows user account with CurrentUser DPAPI and held in an owner-only local directory, separate from the public distribution infrastructure. No private key is stored in the repository, CI, GitHub releases, or npm.
 
 ## Maintainer procedure
 
@@ -37,6 +37,10 @@ openssl pkeyutl -sign -rawin -inkey /private/offline/release-private.pem -in SHA
 ```
 
 Replace VERSION with the actual release version and include every applicable published artifact, including the VSIX if released. Publish the exact source archive, `RELEASE-IDENTITY`, `SHA256SUMS`, `SHA256SUMS.sig` and authenticated public-key location with the release. Existing unsigned releases may receive a correctly dated detached signed manifest after the exact original artifacts have been recovered and verified; do not rewrite existing tags or pretend a retrospective signature was made at the original publication date. Future releases should not be represented as signed until their signed manifest and public verification material are actually available.
+
+## Software bills of materials
+
+Generate versioned CycloneDX inventories for the actual npm tarball and MCPB using `python scripts/release-sbom.py --release-dir RELEASE_DIRECTORY --version VERSION --source-commit COMMIT --output-dir EMPTY_DIRECTORY` after verifying the existing signed manifest and exact release artifacts. The npm inventory uses reachable dependency candidates in the exact tagged production lock; the MCPB inventory uses all physically bundled package manifests and validates names/versions against that same lock. Neither inventory implies that a consumer's later npm resolution is identical to the build lock. The script deliberately rejects unexpected bundled npm dependencies or unmatched MCPB packages. Add the SBOMs to the release and signed checksums; if supplementing an already signed release, retain its original signature and use a separate signed, dated SBOM checksum manifest identifying the original artifact hashes. If other compiled assets (such as a published VSIX) are distributed, generate and verify a corresponding artifact-specific SBOM before publication. Do not claim that a CI-only artifact or unverified hosted revision is covered.
 
 ## User verification
 

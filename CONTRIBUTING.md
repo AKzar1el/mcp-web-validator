@@ -57,6 +57,10 @@ Do not deploy from a contribution branch. A maintainer is responsible for produc
 - Update README and submission disclosures whenever data recipients, retention, tool behavior, or permissions change.
 - Use clear, non-promotional tool names and descriptions. Tool names are public API contracts and should not change without a migration reason.
 
+## Coding standard
+
+Use the repository's JS/TypeScript conventions: block-scoped `const`/`let` instead of `var`, strict equality (`===`/`!==`) except deliberate `== null` or `!= null` checks, and no committed `debugger` statements. Keep TypeScript strict mode enabled and use explicit input validation at trust boundaries. Follow the [TypeScript handbook](https://www.typescriptlang.org/docs/handbook/variable-declarations.html) for variable declarations and the existing source conventions for naming and layout. These conventions are required for contributed source, tests and scripts. Run `node scripts/check-coding-style.mjs`; CI runs the same AST-based check and its fixture self-test using the locked open-source Oxc JavaScript/TypeScript parser. Formatting preferences not encoded in this check are reviewed in pull requests.
+
 ## Pull requests
 
 In the pull request description:

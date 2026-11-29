@@ -14,4 +14,4 @@ Discuss proposed changes in the relevant GitHub issue or pull request. Seek tech
 
 ## Continuity
 
-This document describes the present owner-led structure, not a verified succession or emergency access arrangement. No backup maintainer or transfer of release authority is asserted. Never share personal account passwords or secret keys publicly; any future continuity arrangement must be explicitly authorized, use appropriately scoped access, and be tested independently.
+The owner confirmed on 29 November 2026 that a private recovery/succession arrangement exists to allow authorized continuation of issue management, acceptance of changes and software releases within one week of confirmed loss of support. This is an owner attestation; no independent recovery drill or second active maintainer is claimed. Keep the recovery instructions, successor identities, credentials and legal documents private. Review recovery access when project infrastructure or maintainership changes; use appropriately scoped access and never publish personal account passwords or secret keys.

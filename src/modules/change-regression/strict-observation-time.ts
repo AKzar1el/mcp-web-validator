@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * Validate caller-supplied, timezone-qualified timestamps before Date.parse.
  * Date.parse normalizes impossible calendar dates (e.g. February 30), which

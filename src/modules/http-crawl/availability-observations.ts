@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V02: bounded point-in-time availability-history observations.
  * This is an analyzer of observed outcomes, NOT an uptime monitor, a scheduler,

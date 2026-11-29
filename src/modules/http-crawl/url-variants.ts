@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * P1-14: bounded offline URL-variant comparison from caller-observed HTTP
  * responses. Intentionally no network, HTML parsing, DNS, Google or Node APIs.

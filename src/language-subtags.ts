@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // IANA Language Subtag Registry Type=language snapshot, File-Date 2026-09-17.
 // qaa..qtz is expanded before encoding. The bitset covers every two- and
 // three-letter lowercase primary language subtag without runtime I/O.

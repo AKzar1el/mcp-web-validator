@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import type { ValidationReport } from "./report.js";
 import type { AuditDetails } from "./seo-auditor.js";
 

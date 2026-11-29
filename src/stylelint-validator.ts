@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { MAX_CSS_VALIDATION_BYTES, MAX_VALIDATION_MESSAGES, type CssValidationResult } from "./w3c-validator.js";
 
 const RULES = {

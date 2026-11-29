@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import { compareSiteAudits, type ComparableSiteAudit } from "./site-comparison";
 import type { SiteAuditPageSummary } from "./site-audit";

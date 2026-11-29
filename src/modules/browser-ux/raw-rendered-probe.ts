@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * Local-only V07 Chromium evidence. Supplied or publicly fetched HTML is
  * loaded into a fresh offline browser, executing inline JS ONLY. No page URL

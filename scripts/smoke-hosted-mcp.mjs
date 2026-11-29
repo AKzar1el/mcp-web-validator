@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // Explicit, read-only canary for the public hosted MCP. No site crawls, writes,
 // saved versions, credentials, external validator requests, or dependencies.
 import assert from "node:assert/strict";

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import * as cheerio from "cheerio";
 import ipaddr from "ipaddr.js";
 import { HOSTED_MAX_LINKS, SERVICE_USER_AGENT } from "./constants";

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /** V11-FIELD: bounded, evidence-only Chrome UX Report p75 field diagnostics. */
 export const CRUX_METRICS = [
   "largest_contentful_paint", "interaction_to_next_paint",

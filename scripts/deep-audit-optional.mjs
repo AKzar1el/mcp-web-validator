@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { spawn } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import { mkdir, mkdtemp, readFile, realpath, lstat, stat, writeFile } from "node:fs/promises";

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 AKzar1el and Web Validator contributors
+# SPDX-License-Identifier: MIT
 name: CI
 
 on:
@@ -37,6 +39,11 @@ jobs:
         run: |
           node scripts/check-coding-style.mjs --self-test
           node scripts/check-coding-style.mjs
+
+      - name: Verify source copyright and license notices
+        run: |
+          node scripts/check-source-headers.mjs --self-test
+          node scripts/check-source-headers.mjs
 
       - name: Build screenshot runtime
         run: npm run build

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * Optional V13 Google common-crawler source-IP evidence.
  * One opt-in GET to a fixed, official Google JSON endpoint; never send site,

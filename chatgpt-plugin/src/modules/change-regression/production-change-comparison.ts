@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // V10: one shared pure analyzer for both local and hosted MCP runtimes.
 export {
   analyzeProductionChange,

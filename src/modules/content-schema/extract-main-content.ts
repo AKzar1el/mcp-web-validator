@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import * as cheerio from "cheerio";
 import { MAIN_CONTENT_BLOCK_SELECTORS, MAIN_CONTENT_EXCLUDED_SELECTORS } from "./same-language-duplicates.js";
 import type { MainContentObservation, MainContentSource } from "./same-language-duplicates.js";

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 AKzar1el and Web Validator contributors
+# SPDX-License-Identifier: MIT
 name: Silver quality evidence
 
 # Evidence collection only: no publishing, deployments, credentials or tag changes.
@@ -77,6 +79,7 @@ jobs:
           npm run build
           diff -qr "$RUNNER_TEMP/local-first" dist
           echo "Local compiled outputs are byte-identical."
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) | sed 's/^/LOCAL_BUILD_TREE_SHA256 /'
 
       - name: Measure local statement coverage
         env:
@@ -144,6 +147,7 @@ jobs:
           mv "$RUNNER_TEMP/worker-build/README.md" "$RUNNER_TEMP/worker-second-instructions.md"
           diff -qr "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-build"
           echo "All deployable Worker output files are byte-identical."
+          (cd "$RUNNER_TEMP/worker-build" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) | sed 's/^/WORKER_BUILD_TREE_SHA256 /'
 
       # Workers tests support instrumented Istanbul coverage, not native V8.
       # The provider is installed only in the disposable CI checkout; the production dependency tree is checked for changes.
@@ -198,6 +202,7 @@ jobs:
           npm run build
           diff -qr "$RUNNER_TEMP/editor-first" dist
           echo "Editor compiled outputs are byte-identical."
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) | sed 's/^/EDITOR_BUILD_TREE_SHA256 /'
       - name: Run editor tests on the normal build
         run: |
           npm test

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V05 bounded sitemap inventory and indexability cross-checks.
  * No network, crawler identity, storage or source URLs in the output.

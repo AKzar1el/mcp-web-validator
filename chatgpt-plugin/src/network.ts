@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { getEncoding } from "encoding-sniffer/sniffer";
 import { HTML_MAX_LENGTH, SERVICE_USER_AGENT } from "./constants";
 import { toPublicHttpUrl } from "./audits";

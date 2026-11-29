@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * Worker adapter: parse already fetched HTML using the hosted package's own
  * Cheerio dependency, then apply the shared runtime-neutral cluster rules.

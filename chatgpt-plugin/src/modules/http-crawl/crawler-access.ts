@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // V03 - shared pure crawler access rules and indexing directives analyzer.
 export {
   analyzeCrawlerAccess, emptyCrawlerAccessReview, isAllowedForFetcher,

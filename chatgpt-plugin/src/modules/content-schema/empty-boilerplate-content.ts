@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /** Shared, network-free P1-03 main-content quality analysis for the hosted Worker. */
 export {
   analyzePageContentQuality,

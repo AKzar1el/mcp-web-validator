@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V10: offline production HTML baseline comparison.
  * Reuses V07's audited structural parser; never fetches, renders, stores or

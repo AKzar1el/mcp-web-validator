@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import fs from "node:fs";
 import path from "node:path";
 import { parseSync } from "oxc-parser";
@@ -51,7 +53,17 @@ const values = expected.filter((file) => entries.has(file)).map((file) => entrie
 if (values.some((v) => !v || !Number.isSafeInteger(v.total) || !Number.isSafeInteger(v.covered) || v.total < 0 || v.covered < 0 || v.covered > v.total)) throw new Error("Invalid statement coverage record.");
 const counts = values.reduce((acc, v) => ({ total: acc.total + v.total, covered: acc.covered + v.covered }), { total: 0, covered: 0 });
 const pct = counts.total ? (100 * counts.covered / counts.total).toFixed(2) : null;
-console.log(JSON.stringify({ sourceRoot, filesExpected: expected.length, filesInReport: values.length, pureSharedAdapters: adapters, missing: missing.map((file) => path.relative(root, file)), measuredStatements: counts.total, coveredStatements: counts.covered, measuredSubsetPercent: pct }, null, 2));
+const branches = expected.filter((file) => entries.has(file)).map((file) => entries.get(file).branches);
+if (branches.some((v) => !v || !Number.isSafeInteger(v.total) || !Number.isSafeInteger(v.covered) || v.total < 0 || v.covered < 0 || v.covered > v.total)) throw new Error("Invalid branch coverage record.");
+const branchCounts = branches.reduce((acc, v) => ({ total: acc.total + v.total, covered: acc.covered + v.covered }), { total: 0, covered: 0 });
+const branchPct = branchCounts.total ? (100 * branchCounts.covered / branchCounts.total).toFixed(2) : null;
+function largestGaps(metric) {
+  return expected.filter((file) => entries.has(file)).map((file) => {
+    const entry = entries.get(file)[metric];
+    return { file: path.relative(root, file), uncovered: entry.total - entry.covered, total: entry.total };
+  }).filter((entry) => entry.uncovered > 0).sort((a, b) => b.uncovered - a.uncovered || a.file.localeCompare(b.file)).slice(0, 12);
+}
+console.log(JSON.stringify({ sourceRoot, filesExpected: expected.length, filesInReport: values.length, pureSharedAdapters: adapters, missing: missing.map((file) => path.relative(root, file)), measuredStatements: counts.total, coveredStatements: counts.covered, measuredSubsetPercent: pct, measuredBranches: branchCounts.total, coveredBranches: branchCounts.covered, measuredBranchPercent: branchPct, largestStatementGaps: largestGaps("statements"), largestBranchGaps: largestGaps("branches") }, null, 2));
 if (missing.length || !counts.total) {
   console.error("Incomplete coverage inventory; do not use this subset as a complete statement coverage result.");
   process.exitCode = 1;

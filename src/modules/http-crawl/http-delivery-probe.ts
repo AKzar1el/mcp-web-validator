@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { fetchPublicHttp } from "../../network.js";
 import { analyzeHttpDelivery, deliveryResponseHeaders, type DeliveryInputHop, type DeliveryReview } from "./http-delivery.js";
 import { safeHttpResourceUrl } from "./non-html-directives.js";

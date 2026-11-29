@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // Offline metadata gate using the published local stdio MCP server.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";

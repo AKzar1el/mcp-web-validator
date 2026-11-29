@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import { fetchPublicHttp, readResponseText, resolvePublicHttpUrl } from "../../network.js";
 import { gunzipSync } from "node:zlib";
 import { safeHttpResourceUrl } from "./non-html-directives.js";

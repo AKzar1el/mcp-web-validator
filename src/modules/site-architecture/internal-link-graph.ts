@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V06: bounded, static internal-link graph analysis.
  * Only observed <a href> URLs are edges; no script execution, network, storage,

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 import * as cheerio from "cheerio";
 import type { ValidationReport } from "./report.js";
 import type { SameLanguageDuplicateAnalysis } from "./modules/content-schema/same-language-duplicates.js";

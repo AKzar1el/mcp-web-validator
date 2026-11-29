@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /** Hosted Worker parser; matches the local adapter while keeping Cheerio in the Worker package. */
 import * as cheerio from "cheerio";
 import {

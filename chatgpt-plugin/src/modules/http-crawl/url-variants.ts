@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 // P1-14: hosted Worker-safe adapter to the exact shared, dependency-free M01
 // URL-variant analyzer. No fetch, parser or cross-package runtime dependency.
 export {

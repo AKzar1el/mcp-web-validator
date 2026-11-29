@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * P2-02 manual-only dry-run regression monitoring and optional alert PREVIEWS.
  *

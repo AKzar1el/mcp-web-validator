@@ -1,3 +1,5 @@
+// Copyright (c) 2026 AKzar1el and Web Validator contributors
+// SPDX-License-Identifier: MIT
 /**
  * V07: deterministic, redacted comparison of HTTP source HTML and a browser
  * rendered DOM snapshot. This analyzer is pure; Chromium is a separate local

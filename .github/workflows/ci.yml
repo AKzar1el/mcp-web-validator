@@ -33,6 +33,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Enforce coding standard
+        run: |
+          node scripts/check-coding-style.mjs --self-test
+          node scripts/check-coding-style.mjs
+
       - name: Build screenshot runtime
         run: npm run build
 

@@ -4,41 +4,36 @@ name: Publish MCP Registry
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - Publish npm package
-    types:
-      - completed
+  workflow_call:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
-  group: mcp-registry-publish-${{ github.event.workflow_run.head_sha || github.sha }}
+  group: mcp-registry-publish-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   publish:
     name: Publish server metadata
-    # Accept only explicit maintainer dispatches from main/version tags, or
-    # successful tag-push publication runs originating in this repository.
+    # The reusable job receives the caller's trusted tag context. It is
+    # chained to successful npm publication, not a privileged event checkout.
+    # Explicit maintainer dispatch remains available for recovery.
     if: >-
-      (github.event_name == 'workflow_dispatch' &&
+      github.repository == 'AKzar1el/mcp-web-validator' &&
+      ((github.event_name == 'workflow_dispatch' &&
         (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) ||
-      (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        startsWith(github.event.workflow_run.head_branch, 'v'))
+       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Check out released source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js

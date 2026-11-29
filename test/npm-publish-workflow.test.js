@@ -38,3 +38,18 @@ test("npm release gate provisions the same pinned browser sandbox as local CI be
   assert.match(ci, /name: Install pinned screenshot browser/);
   assert.match(ci, /name: Allow only the pinned browser binary to create sandbox user namespaces/);
 });
+
+test("Registry publication uses the trusted successful npm job instead of an event-supplied checkout", () => {
+  const npm = readFileSync(path.join(root, ".github", "workflows", "publish-npm.yml"), "utf8");
+  const registry = readFileSync(path.join(root, ".github", "workflows", "publish-mcp-registry.yml"), "utf8");
+  assert.match(npm, /publish-registry:\s*\n\s*name:[^\n]*\n\s*needs: publish\b/);
+  assert.match(npm, /uses: \.\/\.github\/workflows\/publish-mcp-registry\.yml/);
+  assert.match(registry, /workflow_dispatch:\s*\n\s*workflow_call:/);
+  assert.doesNotMatch(registry, /workflow_run|pull_request_target|github\.event\.pull_request/);
+  assert.doesNotMatch(registry, /^\s+ref:\s*\$\{\{/m);
+  assert.match(registry, /github\.repository == 'AKzar1el\/mcp-web-validator'/);
+  assert.match(registry, /github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/v'\)/);
+  assert.match(registry, /persist-credentials: false/);
+  assert.match(registry, /npm view "\$package_ref" version --json/);
+  assert.match(registry, /login github-oidc/);
+});

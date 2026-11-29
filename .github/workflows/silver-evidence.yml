@@ -124,8 +124,19 @@ jobs:
           npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-build"
           mv "$RUNNER_TEMP/worker-build" "$RUNNER_TEMP/worker-first"
           npm run deploy:dry-run -- --outdir "$RUNNER_TEMP/worker-build"
-          diff -qr "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-build"
-          echo "Worker bundle outputs are byte-identical."
+          # Wrangler's dry-run README is a runner-generated instruction file,
+          # not uploaded to the Worker. Report its difference, but compare
+          # every deployable output (including the source map) unchanged.
+          test -f "$RUNNER_TEMP/worker-first/worker.js"
+          test -f "$RUNNER_TEMP/worker-build/worker.js"
+          test -f "$RUNNER_TEMP/worker-first/worker.js.map"
+          test -f "$RUNNER_TEMP/worker-build/worker.js.map"
+          if ! cmp -s "$RUNNER_TEMP/worker-first/README.md" "$RUNNER_TEMP/worker-build/README.md"; then
+            echo "Wrangler dry-run instruction README differs; it is not a deployment artifact."
+            diff -u "$RUNNER_TEMP/worker-first/README.md" "$RUNNER_TEMP/worker-build/README.md" || test "$?" -eq 1
+          fi
+          diff -qr --exclude=README.md "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-build"
+          echo "All deployable Worker output files are byte-identical."
 
       # Workers tests support instrumented Istanbul coverage, not native V8.
       # The provider is installed only in the disposable CI checkout; the production dependency tree is checked for changes.
@@ -145,14 +156,14 @@ jobs:
           npm ci
           test "$(node -p 'require("./node_modules/vitest/package.json").version')" = "$version"
           npm test -- --coverage.enabled --coverage.provider=istanbul --coverage.include='src/**/*.ts' --coverage.exclude='src/**/*.test.ts' --coverage.exclude='src/**/*.spec.ts' --coverage.exclude='src/**/*.d.ts' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reportsDirectory="$RUNNER_TEMP/worker-coverage"
-          node ../scripts/check-coverage-scope.mjs "$RUNNER_TEMP/worker-coverage/coverage-summary.json" src
+          node ../scripts/check-coverage-scope.mjs "$RUNNER_TEMP/worker-coverage/coverage-summary.json" src ../src
 
       - name: Check repeatability result
         if: always() && steps.repeat.outcome == 'failure'
         run: exit 1
 
   editor-evidence:
-    name: Editor build repeatability
+    name: Editor build and statement coverage
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -165,6 +176,11 @@ jobs:
           node-version: 22.22.2
           cache: npm
           cache-dependency-path: extensions/vscode/package-lock.json
+      - name: Install locked root tools
+        working-directory: .
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
       - run: npm ci
       - name: Compare two clean editor builds
         shell: bash
@@ -175,4 +191,17 @@ jobs:
           npm run build
           diff -qr "$RUNNER_TEMP/editor-first" dist
           echo "Editor compiled outputs are byte-identical."
-      - run: npm test
+      - name: Run editor tests on the normal build
+        run: npm test
+      - name: Measure editor statement coverage
+        env:
+          npm_config_ignore_scripts: 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Same authored entry points, with source maps enabled only for CI
+          # evidence. Shared source files are measured in the local job.
+          ./node_modules/.bin/esbuild src/review.ts --bundle --platform=node --target=node20.18 --format=cjs --sourcemap=inline --outfile=dist/review.cjs
+          ./node_modules/.bin/esbuild src/extension.cjs --platform=node --target=node20.18 --format=cjs --sourcemap=inline --outfile=dist/extension.cjs
+          npm exec --yes --package=c8@10.1.3 -- c8 --all --src dist --include 'dist/*.cjs' --exclude-after-remap=false --reporter=text-summary --reporter=json-summary --reports-dir "$RUNNER_TEMP/editor-coverage" node --test test/review.test.cjs test/extension-activation.test.cjs
+          node ../../scripts/check-coverage-scope.mjs "$RUNNER_TEMP/editor-coverage/coverage-summary.json" src

@@ -1,0 +1,119 @@
+# Copyright (c) 2026 AKzar1el and Web Validator contributors
+# SPDX-License-Identifier: MIT
+name: Contributor authorization
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Existing main-targeting PR number to recheck
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.repository == 'AKzar1el/mcp-web-validator' && (github.event_name == 'pull_request_target' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      # Trusted base workflow; NO checkout, dependencies, PR code, or shell
+      # interpolation of untrusted commit metadata. Only GitHub API data.
+      - name: Verify author sign-offs on exact PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'DCO_CHECK'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const context = "DCO / contributor authorization";
+          const repo = "AKzar1el/mcp-web-validator";
+          const shaOk = s => typeof s === "string" && /^[a-f0-9]{40}$/.test(s);
+          function signed(item) {
+            const c = item?.commit, a = c?.author;
+            if (!a?.name || !a?.email || item.author?.type === "Bot" ||
+                /\[bot\]$/i.test(a.name) || /[\r\n<>]/.test(a.name + a.email)) return false;
+            const lines = String(c.message || "").replace(/\r\n/g, "\n").trimEnd().split("\n");
+            const start = lines.lastIndexOf("");
+            if (start < 1) return false;
+            const trailers = lines.slice(start + 1);
+            if (!trailers.every(line => /^[A-Za-z0-9-]+:[ \t]+[^\r\n]+$/.test(line))) return false;
+            const identity = line => /^.+?:[ \t]+([^<>\r\n]+) <([^<>\s]+)>[ \t]*$/i.exec(line);
+            const signers = trailers.filter(line => /^Signed-off-by:/i.test(line)).map(identity);
+            const coauthors = trailers.filter(line => /^Co-authored-by:/i.test(line)).map(identity);
+            if (signers.some(s => !s) || coauthors.some(s => !s)) return false;
+            const matches = (name, email) => signers.some(s => s[1] === name && s[2].toLowerCase() === email.toLowerCase());
+            return matches(a.name, a.email) && coauthors.every(s => matches(s[1], s[2]));
+          }
+          if (process.env.DCO_SELF_TEST === "1") {
+            const item = message => ({commit:{author:{name:"Fixture Author",email:"fixture@example.invalid"},message}});
+            assert.equal(signed(item("Change\n\nSigned-off-by: Fixture Author <fixture@example.invalid>")), true);
+            assert.equal(signed(item("Change\n\nCo-authored-by: Other <other@example.invalid>\nSigned-off-by: Fixture Author <FIXTURE@example.invalid>\nSigned-off-by: Other <other@example.invalid>")), true);
+            assert.equal(signed(item("Change\n\nCo-authored-by: Other <other@example.invalid>\nSigned-off-by: Fixture Author <fixture@example.invalid>")), false);
+            assert.equal(signed(item("Change")), false);
+            assert.equal(signed(item("Change\n\nSigned-off-by: Other <fixture@example.invalid>")), false);
+            assert.equal(signed(item("Change\n\nSigned-off-by: Fixture Author <other@example.invalid>")), false);
+            assert.equal(signed(item("Change\n\nSigned-off-by: Fixture Author <fixture@example.invalid>\n\nUnrelated text")), false);
+            assert.equal(signed({...item("Change\n\nSigned-off-by: Fixture Author <fixture@example.invalid>"),author:{type:"Bot"}}), false);
+            assert.equal(signed(item("Signed-off-by: Fixture Author <fixture@example.invalid>")), false);
+            console.log("DCO fixture checks passed");
+            process.exit(0);
+          }
+          async function api(path, body) {
+            const response = await fetch("https://api.github.com/repos/" + repo + path, {
+              method: body ? "POST" : "GET",
+              headers: {Authorization:"Bearer " + process.env.GH_TOKEN,Accept:"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2022-11-28"},
+              body: body ? JSON.stringify(body) : undefined,
+              signal: AbortSignal.timeout(15000)
+            });
+            if (!response.ok) throw Error("GitHub API HTTP " + response.status);
+            return response.json();
+          }
+          async function main() {
+            if (process.env.GITHUB_REPOSITORY !== repo) throw Error("Wrong repository");
+            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+            const manual = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+            if (manual && process.env.GITHUB_REF !== "refs/heads/main") throw Error("Dispatch must use main");
+            if (!manual && process.env.GITHUB_EVENT_NAME !== "pull_request_target") throw Error("Unexpected event");
+            const number = Number(manual ? event.inputs?.pull_request : event.pull_request?.number);
+            if (!Number.isSafeInteger(number) || number < 1) throw Error("Invalid PR number");
+            const pr = await api("/pulls/" + number);
+            const head = pr.head?.sha;
+            if (pr.state !== "open" || pr.base?.ref !== "main" || pr.base?.repo?.full_name !== repo || !shaOk(head)) throw Error("PR is not open against main");
+            if (!manual && event.pull_request?.head?.sha !== head) throw Error("Stale PR event");
+            const status = (state, description) => api("/statuses/" + head, {state,context,description,target_url:"https://github.com/" + repo + "/actions/runs/" + process.env.GITHUB_RUN_ID});
+            await status("pending","Checking every proposed commit");
+            try {
+              if (!Number.isSafeInteger(pr.commits) || pr.commits < 1 || pr.commits > 250) throw Error("Commit count outside verified API bounds; split PR");
+              const commits = [];
+              for (let page = 1; page <= Math.ceil(pr.commits / 100); page++) {
+                const list = await api("/pulls/" + number + "/commits?per_page=100&page=" + page);
+                if (!Array.isArray(list)) throw Error("Unexpected commit list");
+                commits.push(...list);
+              }
+              if (commits.length !== pr.commits || new Set(commits.map(c => c.sha)).size !== pr.commits ||
+                  !commits.every(c => shaOk(c.sha)) || !commits.some(c => c.sha === head)) throw Error("Incomplete or stale commit inventory");
+              const again = await api("/pulls/" + number);
+              if (again.state !== "open" || again.head?.sha !== head || again.base?.ref !== "main" || again.commits !== pr.commits) throw Error("PR changed; recheck current head");
+              const missing = commits.filter(c => !signed(c));
+              if (missing.length) {
+                console.log("Missing author sign-off on commit(s):", missing.map(c => c.sha).join(", "));
+                throw Error("Missing matching human author sign-off");
+              }
+              await status("success","Every proposed commit has matching author sign-off");
+            } catch (error) {
+              await status("failure","DCO validation failed; inspect run and obtain actual author sign-offs");
+              throw error;
+            }
+          }
+          main().catch(error => { console.error(error.message); process.exitCode = 1; });
+          DCO_CHECK

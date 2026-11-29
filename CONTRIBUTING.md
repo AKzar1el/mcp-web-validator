@@ -9,6 +9,12 @@ Thank you for improving Web Validator by DigestSEO. Keep changes focused, testab
 - Report suspected vulnerabilities privately according to [SECURITY.md](SECURITY.md).
 - Never commit credentials, tokens, `.env` files, captured private pages, or user data.
 
+## Developer Certificate of Origin
+
+Every newly proposed commit must carry the author's genuine sign-off under the [Developer Certificate of Origin 1.1](DCO). Read it before contributing. After personally establishing that you have the right to submit the exact changes, use `git commit -s -m "Describe the change"`. The terminal Signed-off-by trailer must match the actual commit author's name and email, and every declared co-author must provide their own matching sign-off. GitHub's web sign-off setting is required as well. Sign-off is a legal contribution assertion, not a cryptographic signature.
+
+AI assistance and automated dependency proposals do not themselves have legal capacity to certify rights. A real contributor must review the proposed changes and personally authorize/sign their contribution; do not auto-add their sign-off, impersonate a contributor, or sign on behalf of another author. Bot proposals without genuine human authorization cannot merge. If an existing unmerged PR has unsigned commits, its actual author may repair their own branch after reviewing the exact changes, or submit a new properly authorized PR. Never rewrite published main or release history. Split PRs larger than 250 commits so every commit can be checked. The trusted base workflow checks metadata only and publishes its result on the exact PR head; it does not run proposed code.
+
 ## Small tasks for new contributors
 
 Start with the [good first issue list](https://github.com/AKzar1el/mcp-web-validator/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Each scoped task identifies the relevant source or test file, expected behavior, and a local acceptance command. Comment on an issue before beginning to avoid duplicate work. A useful first contribution may be an offline regression test, a reproducible example, or a documentation correction; no production credentials or paid service are needed. Ask for feedback early rather than expanding scope.

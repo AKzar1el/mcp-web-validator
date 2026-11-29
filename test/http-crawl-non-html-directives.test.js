@@ -324,3 +324,20 @@ test("P1-11: failed sample produces bounded empty state, not a success verdict",
   assert.deepEqual(v.findings, []);
   assert.equal(v.error, undefined);
 });
+
+test("P1-11: quoted Link relations decode escapes and reject incomplete quoted values", () => {
+  const valid = analyzeHttpDirectives([item({
+    link: [String.raw`<https://example.test/report>; rel="alternate\" can\onical"`],
+  })]);
+  assert.equal(valid.resources[0].canonical_state, "one");
+
+  const malformed = analyzeHttpDirectives([item({
+    link: [String.raw`<https://example.test/report>; rel="canonical alternate\"`],
+  })]);
+  assert.equal(malformed.resources[0].canonical_state, "absent");
+
+  const ordinary = analyzeHttpDirectives([item({
+    link: ['<https://example.test/report>; rel=canonical'],
+  })]);
+  assert.equal(ordinary.resources[0].canonical_state, "one");
+});

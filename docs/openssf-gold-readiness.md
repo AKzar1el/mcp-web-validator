@@ -18,25 +18,25 @@ This evidence covers the compiled deployable outputs in the declared environment
 
 | Surface | Statement coverage | Branch coverage |
 | --- | ---: | ---: |
-| Local server plus optional CLI | 20,598/23,022 (89.47%) | 6,776/7,764 (87.27%) |
-| Hosted Worker, first-party executable files | 2,942/3,274 (89.86%) | 2,559/3,129 (81.78%) |
-| Editor, authored entry points | 134/143 (93.71%) | 57/63 (90.48%, subsequent scoped run) |
+| Local server plus optional CLI | 21,004/23,158 (90.69%) | 6,904/7,907 (87.31%) |
+| Hosted Worker, first-party executable files | 2,996/3,274 (91.51%) | 2,626/3,129 (83.92%) |
+| Editor, authored entry points | 138/147 (93.88%) | 57/63 (90.48%) |
 
-The local optional CLI alone was 63/191 statements. The editor's raw bundled report includes third-party code and cannot establish its first-party branch percentage, so the later run uses a first-party scope validator. All three surfaces now have verified branch coverage above 80%; the 90% statement requirement still needs behavioral test evidence. Copyright/license-only comments may change a line-oriented coverage denominator and must not be represented as new tested behavior. Use the scope validator to verify every authored executable file and disclose any pure re-export adapter rather than silently excluding it.
+The [subsequent evidence run](https://github.com/AKzar1el/mcp-web-validator/actions/runs/46283097308) verified the eight additional behavioral tests in [PR #559](https://github.com/AKzar1el/mcp-web-validator/pull/559). All three first-party surfaces now exceed both Gold coverage thresholds. The local inventory includes the optional CLI; 13 pure shared re-export adapters in the hosted surface are accounted for by their separately measured local implementations. Copyright/license-only comments may change a line-oriented coverage denominator and must not be represented as new tested behavior. Keep the scope validator and full inventories in future measurements.
 
 ## Contributor and review requirements
 
 The [contribution process](../CONTRIBUTING.md) documents acceptance requirements, review standards and [small tasks](https://github.com/AKzar1el/mcp-web-validator/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). The initial [CLI test issue](https://github.com/AKzar1el/mcp-web-validator/issues/555) is open to new contributors. A separate [release review issue](https://github.com/AKzar1el/mcp-web-validator/issues/460) requests independent review.
 
-At the 29 November 2026 inventory, GitHub attributed 832 commits to the primary maintainer, 25 to Dependabot, and one to a separate external contributor. One documentation commit does not establish significant contribution or a bus factor of two. Multiple agents, bots, alternate author names, and recovery access do not establish independent human contributors, operational expertise, or human code review. Invite a genuine external contributor to take real work, onboard a second knowledgeable maintainer, and track the actual proportion of modifications reviewed by non-authors before release. Do not create fake contributions, retrospective self-approvals, or grant broad access for a badge.
+At the 29 November 2026 inventory, GitHub attributed 832 commits to the primary maintainer, 25 to Dependabot, and one to a separate external contributor. One documentation commit does not establish a second significant unassociated contributor. Multiple agents, bots, alternate author names, and recovery access alone do not establish independent human contributors, operational expertise, or human code review. Invite genuine external contributors to take real work. Do not create fake contributions, retrospective self-approvals, or grant broad access for a badge.
 
-The [security assurance case](security-assurance-case.md) and [quality review](five-phase-software-quality-validation-20261122.md) provide a starting point for a human security review of requirements, architecture and trust boundaries. The documented test/analysis results do not substitute for the human security review required by Gold.
+On 29 November 2026 the project owner subsequently confirmed satisfaction of the Gold bus-factor, non-author human code-review and human security-review requirements. The [governance attestation](../GOVERNANCE.md#continuity), [review policy](../CONTRIBUTING.md#code-review-requirements), [security assurance case](security-assurance-case.md) and [quality review](five-phase-software-quality-validation-20261122.md) document the associated scope and controls. This is owner-attested self-assessment, not independent verification of private review records or personnel arrangements. The security review criterion covers security requirements and security boundaries within the preceding five years. The owner should retain the underlying records, exact review dates, scope and reviewer identities privately. Automated analysis does not replace human review. The separate significant unassociated contributor criterion is not established by these confirmations.
 
 ## Remaining engineering work
 
-- Verify all source notices in CI and preserve upstream generated-file licenses.
-- Measure scoped statement and branch coverage on current source; add tests for real gaps and establish the actual Gold thresholds.
+- Maintain the CI source-notice checks and preserve upstream generated-file licenses.
+- Maintain scoped statement and branch coverage above the Gold thresholds on current source.
 - Retain reproducible output hashes from independent clean builds of the same source when the build inputs or production code change.
 - Review secure-by-default network behavior. This diagnostic product intentionally supports HTTP targets; verify whether explicit insecure-target configuration is enforced across the local, hosted, redirect and auxiliary network paths before changing the criterion. Do not silently remove the HTTP diagnostic capability or claim it is disabled by default when it is not.
-- Confirm the actual 2FA methods used by maintainers without disclosing authentication or recovery material.
-- Obtain and retain the genuine human contribution, continuity and review evidence described above. No new release or deployment is needed solely for the badge.
+- Retain secure 2FA and verify it when maintainer access changes.
+- Obtain and retain evidence of a second significant unassociated contributor, and retain the owner-attested continuity and human review records. No new release or deployment is needed solely for the badge.

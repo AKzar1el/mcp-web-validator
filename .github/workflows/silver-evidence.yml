@@ -154,22 +154,15 @@ jobs:
           (cd "$RUNNER_TEMP/worker-build" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) | sed 's/^/WORKER_BUILD_TREE_SHA256 /'
 
       # Workers tests support instrumented Istanbul coverage, not native V8.
-      # The provider is installed only in the disposable CI checkout; the production dependency tree is checked for changes.
+      # The matching development-only provider is integrity-locked with Vitest.
+      # The preceding npm ci installs the reviewed lockfile without rewriting it.
       - name: Measure hosted statement coverage
         env:
           npm_config_ignore_scripts: 'true'
         shell: bash
         run: |
           set -euo pipefail
-          version="$(node -p 'require("./node_modules/vitest/package.json").version')"
-          # Resolve the additional dev-only provider against a clean lockfile,
-          # rather than mutating an installed dependency tree.
-          cp package-lock.json "$RUNNER_TEMP/worker-original-lock.json"
-          mv node_modules "$RUNNER_TEMP/worker-before-coverage"
-          npm install --package-lock-only --ignore-scripts --save-dev --save-exact "@vitest/coverage-istanbul@$version"
-          node --input-type=module -e 'import fs from "node:fs"; const old=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/worker-original-lock.json"));const next=JSON.parse(fs.readFileSync("package-lock.json"));for(const [name,p] of Object.entries(old.packages)){if(name && !p.dev && (p.version!==next.packages[name]?.version||p.integrity!==next.packages[name]?.integrity))throw Error("Production dependency changed: "+name)}'
-          npm ci
-          test "$(node -p 'require("./node_modules/vitest/package.json").version')" = "$version"
+          test "$(node -p 'require("./node_modules/vitest/package.json").version')" = "$(node -p 'require("./node_modules/@vitest/coverage-istanbul/package.json").version')"
           npm test -- --coverage.enabled --coverage.provider=istanbul --coverage.include='src/**/*.ts' --coverage.exclude='src/**/*.test.ts' --coverage.exclude='src/**/*.spec.ts' --coverage.exclude='src/**/*.d.ts' --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reportsDirectory="$RUNNER_TEMP/worker-coverage"
           node ../scripts/check-coverage-scope.mjs "$RUNNER_TEMP/worker-coverage/coverage-summary.json" src ../src
 

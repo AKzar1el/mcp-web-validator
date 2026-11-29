@@ -229,6 +229,24 @@ function splitHeader(value: string, delimiter: "," | ";", protectAngles = false)
   return result;
 }
 
+/** Read a Link relation without ambiguous backtracking over quoted escapes. */
+function parseLinkRelation(param: string): string | undefined {
+  const prefix = /^rel\s*=\s*/iu.exec(param);
+  if (!prefix) return undefined;
+  const value = param.slice(prefix[0].length);
+  if (!value.startsWith('"')) return /^[^\s;]+/u.exec(value)?.[0].replace(/\\(.)/gu, "$1");
+  const relation: string[] = [];
+  for (let i = 1; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === '"') return relation.join("");
+    if (ch === "\\") {
+      if (++i >= value.length) return undefined;
+      relation.push(value[i]);
+    } else relation.push(ch);
+  }
+  return undefined;
+}
+
 function parseCanonicalHeaders(values: string[]): {
   total: number;
   valid: number;
@@ -249,8 +267,7 @@ function parseCanonicalHeaders(values: string[]): {
       const params = splitHeader(suffix, ";").slice(match ? 1 : 0);
       let relation: string | undefined;
       for (const param of params) {
-        const parsed = /^rel\s*=\s*(?:"((?:\\.|[^"])*)"|([^\s;]+))/iu.exec(param);
-        if (parsed && relation === undefined) relation = (parsed[1] ?? parsed[2]).replace(/\\(.)/gu, "$1");
+        if (relation === undefined) relation = parseLinkRelation(param);
       }
       if (!relation?.toLowerCase().split(/\s+/u).includes("canonical")) continue;
       total++;

@@ -52,6 +52,11 @@ Do not deploy from a contribution branch. A maintainer is responsible for produc
 
 ## Development expectations
 
+### Dependency selection and tracking
+
+Prefer existing shared implementation and the platform standard library over additional dependencies. Before adding or changing a dependency, establish the need, upstream maintenance and release activity, license compatibility, supported Node versions, security advisories, transitive footprint, and any install scripts or native binaries. Obtain npm packages through the HTTPS npm registry using npm, commit the exact resolved versions and integrity hashes in the appropriate lockfile (root, `chatgpt-plugin/`, or `extensions/vscode/`), and use `npm ci` for reproducible installs. Keep build-only packages in development dependencies. Review Dependabot alerts and update PRs, inspect lockfile differences, run the affected tests and audit production dependencies before acceptance. A major-version override outside the upstream dependency range needs explicit compatibility evidence; do not merely suppress alerts. GitHub Actions are pinned by full commit SHA and updated through reviewed PRs. Document separately downloaded build tools and their version in the relevant workflow; check authenticated upstream checksums where available.
+
+
 - Validate tool inputs at runtime, not only in TypeScript types or advertised JSON Schema.
 - Keep `inputSchema`, `outputSchema`, `structuredContent`, tool descriptions, annotations, and implementation behavior consistent.
 - Add or update tests for success, invalid input, upstream failure, timeout, and boundary cases.

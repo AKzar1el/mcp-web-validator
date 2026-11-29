@@ -3,6 +3,8 @@
 [![npm version](https://img.shields.io/npm/v/mcp-web-validator.svg)](https://www.npmjs.com/package/mcp-web-validator)
 [![CI](https://github.com/AKzar1el/mcp-web-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/AKzar1el/mcp-web-validator/actions/workflows/ci.yml)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17270/badge)](https://www.bestpractices.dev/projects/17270)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17270/baseline)](https://www.bestpractices.dev/projects/17270)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AKzar1el/mcp-web-validator/badge)](https://scorecard.dev/viewer/?uri=github.com/AKzar1el/mcp-web-validator)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-akzar1el-mcp-web-validator-4b38b48a/badge.svg)](https://tensorblock.co/mcp/servers/github-akzar1el-mcp-web-validator-4b38b48a)
 [![mcp-web-validator MCP server](https://glama.ai/mcp/servers/AKzar1el/mcp-web-validator/badges/score.svg)](https://glama.ai/mcp/servers/AKzar1el/mcp-web-validator)

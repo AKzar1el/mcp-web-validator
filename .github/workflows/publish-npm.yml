@@ -9,14 +9,16 @@ on:
 
 permissions:
   contents: read
-  checks: read
-  id-token: write
 
 jobs:
   publish:
     name: Publish tagged npm release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      id-token: write
 
     steps:
       - name: Check out tagged source
@@ -101,3 +103,12 @@ jobs:
 
       - name: Publish with npm trusted publishing
         run: npm publish --provenance --access public
+
+  publish-registry:
+    name: Publish Registry metadata after npm
+    needs: publish
+    if: github.repository == 'AKzar1el/mcp-web-validator' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-mcp-registry.yml

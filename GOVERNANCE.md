@@ -12,6 +12,10 @@ Web Validator by DigestSEO is an owner-led open-source project maintained in [AK
 
 Discuss proposed changes in the relevant GitHub issue or pull request. Seek technical consensus and document the reasoning for material decisions; if a disagreement persists, the project owner makes the final decision. Security disclosures are coordinated privately. Publication and deployment are separate from merging; use the [release checklist](docs/activation-and-release.md).
 
+## Sensitive-resource access roster
+
+As of 29 November 2026, [AKzar1el](https://github.com/AKzar1el) is the sole project member with active repository administrative and write access, as verified against the authenticated collaborator inventory. The owner is responsible for private vulnerability reports, release authorization, the owner-controlled signing key and hosted deployment. Contributors and reviewers do not receive sensitive access merely by contributing. The automated npm and Registry publishers use scoped GitHub OIDC identities; the Scorecard job has its own narrowly scoped publication permissions. These identities are not project members. The private succession arrangement is separate from day-to-day access; this public roster does not expose recovery details or assert that private external service account memberships were independently audited. Review this roster when access changes.
+
 ## Continuity
 
 The owner confirmed on 29 November 2026 that a private recovery/succession arrangement exists to allow authorized continuation of issue management, acceptance of changes and software releases within one week of confirmed loss of support. Keep the recovery instructions, successor identities, credentials and legal documents private. Review recovery access when project infrastructure or maintainership changes; use appropriately scoped access and never publish personal account passwords or secret keys.

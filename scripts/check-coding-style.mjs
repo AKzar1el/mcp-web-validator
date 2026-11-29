@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import { parseSync } from "oxc-parser";
 
-// Use the existing, locked TypeScript compiler API rather than introducing a
-// second parser or executing project source. Check authored JS/TS only.
+// Use the locked, open-source Oxc JS/TS parser; do not execute source files.
 const roots = ["src", "chatgpt-plugin/src", "extensions/vscode/src", "test", "scripts"];
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -12,27 +11,33 @@ function walk(dir) {
   });
 }
 export function checkSource(file, source) {
-  const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const parsed = parseSync(file, source);
+  if (parsed.errors.length) {
+    return parsed.errors.map((error) => `${file}: parse error: ${error.message}`);
+  }
   const errors = [];
   const report = (node, message) => {
-    const pos = ast.getLineAndCharacterOfPosition(node.getStart(ast));
-    errors.push(`${file}:${pos.line + 1}:${pos.character + 1}: ${message}`);
+    const prefix = source.slice(0, node.start);
+    const line = prefix.split("\n").length;
+    const column = prefix.length - prefix.lastIndexOf("\n");
+    errors.push(`${file}:${line}:${column}: ${message}`);
   };
-  function visit(node) {
-    if (ts.isVariableDeclarationList(node) && !(node.flags & ts.NodeFlags.BlockScoped)) {
-      report(node, "Use block-scoped const or let, not var.");
+  const isNull = (node) => node?.type === "NullLiteral" || (node?.type === "Literal" && node.value === null);
+  const pending = [parsed.program];
+  while (pending.length) {
+    const node = pending.pop();
+    if (Array.isArray(node)) {
+      pending.push(...node);
+      continue;
     }
-    if (ts.isDebuggerStatement(node)) report(node, "Do not commit debugger statements.");
-    if (ts.isBinaryExpression(node) &&
-        (node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken ||
-         node.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsToken) &&
-        node.left.kind !== ts.SyntaxKind.NullKeyword &&
-        node.right.kind !== ts.SyntaxKind.NullKeyword) {
-      report(node.operatorToken, "Use strict equality; loose null checks are allowed intentionally.");
+    if (!node || typeof node !== "object") continue;
+    if (node.type === "VariableDeclaration" && node.kind === "var") report(node, "Use block-scoped const or let, not var.");
+    if (node.type === "DebuggerStatement") report(node, "Do not commit debugger statements.");
+    if (node.type === "BinaryExpression" && ["==", "!="].includes(node.operator) && !isNull(node.left) && !isNull(node.right)) {
+      report(node, "Use strict equality; loose null checks are allowed intentionally.");
     }
-    ts.forEachChild(node, visit);
+    for (const value of Object.values(node)) if (value && typeof value === "object") pending.push(value);
   }
-  visit(ast);
   return errors;
 }
 

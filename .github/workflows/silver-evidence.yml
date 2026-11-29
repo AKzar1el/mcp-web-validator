@@ -135,7 +135,13 @@ jobs:
             echo "Wrangler dry-run instruction README differs; it is not a deployment artifact."
             diff -u "$RUNNER_TEMP/worker-first/README.md" "$RUNNER_TEMP/worker-build/README.md" || test "$?" -eq 1
           fi
-          diff -qr --exclude=README.md "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-build"
+          # Move only the exact generated root README aside. Any differences
+          # elsewhere, including nested files and maps, remain failures.
+          test -f "$RUNNER_TEMP/worker-first/README.md"
+          test -f "$RUNNER_TEMP/worker-build/README.md"
+          mv "$RUNNER_TEMP/worker-first/README.md" "$RUNNER_TEMP/worker-first-instructions.md"
+          mv "$RUNNER_TEMP/worker-build/README.md" "$RUNNER_TEMP/worker-second-instructions.md"
+          diff -qr "$RUNNER_TEMP/worker-first" "$RUNNER_TEMP/worker-build"
           echo "All deployable Worker output files are byte-identical."
 
       # Workers tests support instrumented Istanbul coverage, not native V8.
@@ -192,7 +198,9 @@ jobs:
           diff -qr "$RUNNER_TEMP/editor-first" dist
           echo "Editor compiled outputs are byte-identical."
       - name: Run editor tests on the normal build
-        run: npm test
+        run: |
+          npm test
+          node --test test/extension-activation.test.cjs
       - name: Measure editor statement coverage
         env:
           npm_config_ignore_scripts: 'true'

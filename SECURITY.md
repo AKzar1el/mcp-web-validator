@@ -33,3 +33,13 @@ The following are normally outside this project's vulnerability scope unless the
 - social-engineering reports without a technical vulnerability;
 - automated scanner output without a reproducible impact; and
 - denial-of-service testing against the production endpoint without prior written permission.
+
+## Vulnerability handling process
+
+1. Report suspected vulnerabilities privately using the channels above. Do not include secrets, private data, or live exploit traffic.
+2. The maintainer acknowledges the report, records the affected version and surface, and establishes whether the behavior crosses a documented trust boundary. Reproduce using authorized, isolated fixtures where feasible; do not require public exploit demonstrations.
+3. Prioritize confirmed findings by severity, exposure, and available mitigations. Coordinate a focused fix and regression test, run the relevant CI and static-analysis checks, and verify the actual outcome before closing the report.
+4. Keep the reporter informed, coordinate disclosure and release when appropriate, and document affected and fixed versions. Credit the reporter with their consent; respect requests for anonymity. Do not treat a merged source fix as a published release until the distribution channel is verified.
+5. Reopen or privately investigate any credible report of an incomplete fix or bypass. Keep records of non-exploitable findings and their reasoning rather than concealing or suppressing them.
+
+See the [security assurance case](docs/security-assurance-case.md) for the project's intended protections, evidence, and limitations.

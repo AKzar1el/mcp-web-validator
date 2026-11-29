@@ -4,15 +4,25 @@ Gold is the next target after [Silver](https://www.bestpractices.dev/en/projects
 
 ## Technical baseline
 
-The [successful quality evidence run](https://github.com/AKzar1el/mcp-web-validator/actions/runs/46226539890) on 29 November 2026 measured the local server and shipped optional CLI, the hosted Worker, and the editor. It compared two clean compiled outputs for each component using locked dependencies and pinned Node versions; all deployable outputs compared byte-identical. The public [evidence workflow](../.github/workflows/silver-evidence.yml) specifies the build commands and environments (local Node 22.12.0 / Ubuntu 24.04; Worker Node 22.18.0 / Ubuntu; editor Node 22.22.2 / Ubuntu). This demonstrates repeatability in the declared environments, not independently verified cross-platform or cross-run artifact identity. For Gold, retain output digests across independently executed builds on the same pinned source and environment.
+The [successful quality evidence run](https://github.com/AKzar1el/mcp-web-validator/actions/runs/46226539890) on 29 November 2026 measured the local server and shipped optional CLI, the hosted Worker, and the editor. It compared two clean compiled outputs for each component using locked dependencies and pinned Node versions; all deployable outputs compared byte-identical. The public [evidence workflow](../.github/workflows/silver-evidence.yml) specifies the build commands and environments (local Node 22.12.0 / Ubuntu 24.04; Worker Node 22.18.0 / Ubuntu; editor Node 22.22.2 / Ubuntu).
+
+Independent clean-run reproducibility was subsequently verified in [PR evidence run](https://github.com/AKzar1el/mcp-web-validator/actions/runs/46282473428) and [main evidence run](https://github.com/AKzar1el/mcp-web-validator/actions/runs/46282710929), both successful. The PR head `f541b76e01e1fa927c021c0d60af0efd6fe99405` and merged main `4028b9f072d8fac675f937bdf06aae06ace7ac8c` have identical Git source trees. Each workflow run built each surface twice on fresh runners, compared the full deployable output byte-for-byte, and emitted a SHA-256 digest of the sorted relative-path/file-checksum inventory. All three tree digests matched across the independent runs:
+
+| Surface | Reproducible build tree SHA-256 |
+| --- | --- |
+| Local | `56b623e57dccedec49855cf8f48cd73765c0fa7e58a1231a5322cf56e79db57a` |
+| Worker | `918095482c73c2f2fd4348f55170f466a06b58afa9745a845ca7f697d0dc4753` |
+| Editor | `d5a7c70b1c755ba716658f155648b5a3af250a217af46b85a51d1d23469be30e` |
+
+This evidence covers the compiled deployable outputs in the declared environments, including source maps, not arbitrary cross-platform builds or independent reconstruction of every previously published archive. The Worker dry-run instruction README is excluded because it is not a deployment artifact; all actual output files are included.
 
 | Surface | Statement coverage | Branch coverage |
 | --- | ---: | ---: |
 | Local server plus optional CLI | 20,598/23,022 (89.47%) | 6,776/7,764 (87.27%) |
 | Hosted Worker, first-party executable files | 2,942/3,274 (89.86%) | 2,559/3,129 (81.78%) |
-| Editor, authored entry points | 134/143 (93.71%) | Pending scoped branch measurement |
+| Editor, authored entry points | 134/143 (93.71%) | 57/63 (90.48%, subsequent scoped run) |
 
-The local optional CLI alone was 63/191 statements. The editor's raw bundled report includes third-party code and cannot establish its first-party branch percentage. Do not claim the 90% statement or 80% branch requirement from the current baseline. Use the scope validator to verify every authored executable file and disclose any pure re-export adapter rather than silently excluding it. Add meaningful offline tests to cover failure and success paths; do not inflate coverage by ignoring untested production files or counting comments as behavioral test evidence.
+The local optional CLI alone was 63/191 statements. The editor's raw bundled report includes third-party code and cannot establish its first-party branch percentage, so the later run uses a first-party scope validator. All three surfaces now have verified branch coverage above 80%; the 90% statement requirement still needs behavioral test evidence. Copyright/license-only comments may change a line-oriented coverage denominator and must not be represented as new tested behavior. Use the scope validator to verify every authored executable file and disclose any pure re-export adapter rather than silently excluding it.
 
 ## Contributor and review requirements
 
@@ -26,7 +36,7 @@ The [security assurance case](security-assurance-case.md) and [quality review](f
 
 - Verify all source notices in CI and preserve upstream generated-file licenses.
 - Measure scoped statement and branch coverage on current source; add tests for real gaps and establish the actual Gold thresholds.
-- Record reproducible output hashes from independent clean builds of the same source.
+- Retain reproducible output hashes from independent clean builds of the same source when the build inputs or production code change.
 - Review secure-by-default network behavior. This diagnostic product intentionally supports HTTP targets; verify whether explicit insecure-target configuration is enforced across the local, hosted, redirect and auxiliary network paths before changing the criterion. Do not silently remove the HTTP diagnostic capability or claim it is disabled by default when it is not.
 - Confirm the actual 2FA methods used by maintainers without disclosing authentication or recovery material.
 - Obtain and retain the genuine human contribution, continuity and review evidence described above. No new release or deployment is needed solely for the badge.

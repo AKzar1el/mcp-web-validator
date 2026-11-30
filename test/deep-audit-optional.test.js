@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildDeepAuditPlan } from "../scripts/deep-audit-optional.mjs";
 
 test("optional external crawler cannot execute without explicit insecure HTTP configuration", () => {
@@ -56,3 +59,61 @@ test("deep audit rejects private origin, credentials, mixed hosts and unsafe pat
     }), /does not accept explicit paths/);
   }
 });
+
+function runDryCli(args, cwd) {
+  const script = fileURLToPath(new URL("../scripts/deep-audit-optional.mjs", import.meta.url));
+  const env = { ...process.env, MCP_WEB_VALIDATOR_SITEONE_BIN: join(cwd, "nonexistent-crawler") };
+  delete env.MCP_WEB_VALIDATOR_ALLOW_INSECURE_HTTP;
+  const result = spawnSync(process.execPath, [script, ...args], { cwd, env, encoding: "utf8", timeout: 5000 });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
+}
+
+const withDryDirectory = (callback) => {
+  const cwd = mkdtempSync(join(tmpdir(), "wv-cli-test-"));
+  try { callback(cwd); } finally { rmSync(cwd, { recursive: true, force: true }); }
+};
+
+const dryArgs = ["--engine=siteone", "--url=https://example.com/", "--allow-host=example.com", "--max-pages=2"];
+
+test("deep audit CLI help exits successfully without execution", () => withDryDirectory((cwd) => {
+  const result = runDryCli(["--help"], cwd);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Usage: node scripts\/deep-audit-optional\.mjs/);
+  assert.equal(result.stderr, "");
+  assert.deepEqual(readdirSync(cwd), []);
+}));
+
+test("deep audit CLI rejects duplicate engine and URL arguments", () => withDryDirectory((cwd) => {
+  for (const duplicate of [dryArgs[0], dryArgs[1]]) {
+    const result = runDryCli([...dryArgs, duplicate], cwd);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Duplicate audit argument/);
+    assert.equal(result.stdout, "");
+  }
+  assert.deepEqual(readdirSync(cwd), []);
+}));
+
+test("deep audit CLI rejects an unknown argument", () => withDryDirectory((cwd) => {
+  const result = runDryCli([...dryArgs, "--unknown=yes"], cwd);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Unknown deep audit argument/);
+  assert.equal(result.stdout, "");
+  assert.deepEqual(readdirSync(cwd), []);
+}));
+
+test("deep audit CLI dry run returns a bounded plan without launching a crawler", () => withDryDirectory((cwd) => {
+  const result = runDryCli(dryArgs, cwd);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.status, "dry_run");
+  assert.equal(plan.engine, "siteone");
+  assert.equal(plan.site, "https://example.com");
+  assert.equal(plan.maxPages, 2);
+  assert.equal(plan.executable, join(cwd, "nonexistent-crawler"));
+  assert.match(plan.note, /No executable was launched/);
+  assert.ok(plan.args.includes("--max-visited-urls=2"));
+  assert.deepEqual(readdirSync(cwd), []);
+}));

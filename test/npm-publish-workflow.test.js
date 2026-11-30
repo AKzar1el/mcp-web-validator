@@ -33,7 +33,7 @@ test("npm release gate provisions the same pinned browser sandbox as local CI be
   assert.match(source, /sysctl -n kernel\.apparmor_restrict_unprivileged_userns/);
   assert.match(source, /app[a]?rmor_parser -r/);
   assert.match(source, /run: npm run check/);
-  assert.match(source, /npm publish --provenance --access public/);
+  assert.match(source, /--publish "\$RUNNER_TEMP\/qualified-release\/package\.tgz"/);
 
   assert.match(ci, /name: Install pinned screenshot browser/);
   assert.match(ci, /name: Allow only the pinned browser binary to create sandbox user namespaces/);
@@ -67,4 +67,55 @@ test("Registry publication uses the trusted successful npm job instead of an eve
   assert.match(registry, /persist-credentials: false/);
   assert.match(registry, /npm view "\$package_ref" version --json/);
   assert.match(registry, /login github-oidc/);
+});
+
+test("trusted publisher is integrity locked and isolated from builds and package installation", () => {
+  const read = (...parts) => readFileSync(path.join(root, ...parts), "utf8");
+  const workflow = read(".github", "workflows", "publish-npm.yml");
+  const ci = read(".github", "workflows", "ci.yml");
+  const manifest = JSON.parse(read(".github", "release-tools", "package.json"));
+  const lock = JSON.parse(read(".github", "release-tools", "package-lock.json"));
+  const qualify = workflow.slice(workflow.indexOf("  qualify:"), workflow.indexOf("  prepare-publisher:"));
+  const prepare = workflow.slice(workflow.indexOf("  prepare-publisher:"), workflow.indexOf("  publish:"));
+  const publish = workflow.slice(workflow.indexOf("  publish:"), workflow.indexOf("  publish-registry:"));
+  assert.ok(qualify.length > 0 && prepare.length > 0 && publish.length > 0);
+  assert.doesNotMatch(qualify, /id-token: write|npm publish|publisher\.tgz|release-tools/);
+  assert.doesNotMatch(prepare, /id-token: write|npm publish|npm run build|npm pack|package\.tgz/);
+  assert.match(prepare, /npm ci --ignore-scripts --no-audit --no-fund/);
+  assert.match(prepare, /npm audit --audit-level=low/);
+  assert.match(prepare, /node --test publish\.test\.mjs/);
+  assert.match(qualify, /npm pack --ignore-scripts --json/);
+  assert.match(qualify, /actions\/upload-artifact@[0-9a-f]{40}/);
+  assert.match(publish, /needs: \[qualify, prepare-publisher\]/);
+  assert.match(publish, /id-token: write/);
+  assert.match(publish, /actions\/download-artifact@[0-9a-f]{40}/);
+  assert.match(publish, /artifact-ids: \$\{\{ needs\.qualify\.outputs\.artifact-id \}\}/);
+  assert.match(publish, /artifact-ids: \$\{\{ needs\.prepare-publisher\.outputs\.artifact-id \}\}/);
+  assert.equal((publish.match(/sha512sum --check --strict/g) || []).length, 2);
+  assert.match(publish, /test "\$TOOLS_SOURCE_SHA" = "\$SOURCE_SHA"/);
+  assert.match(publish, /test "\$SOURCE_SHA" = "\$GITHUB_SHA"/);
+  assert.doesNotMatch(publish, /npm (?:ci|install|run|pack|publish)|registry-url:|actions\/checkout@|NPM_TOKEN|NODE_AUTH_TOKEN/);
+  assert.match(ci, /name: Audit and test release publisher\s+working-directory: \.github\/release-tools\s+run: \|\s+npm audit --audit-level=low\s+node --test publish\.test\.mjs/);
+  assert.deepEqual(lock.packages[""].dependencies, manifest.dependencies);
+  for (const [name, version] of Object.entries(manifest.dependencies)) {
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    assert.equal(lock.packages["node_modules/" + name].version, version);
+  }
+  for (const [key, entry] of Object.entries(lock.packages)) {
+    if (!key) continue;
+    assert.match(entry.resolved, /^https:\/\/registry\.npmjs\.org\//);
+    assert.match(entry.integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/);
+    assert.equal(Boolean(entry.link || entry.inBundle), false);
+  }
+});
+
+test("release publisher license allowance is exact and does not waive vulnerability policy", () => {
+  const policy = readFileSync(path.join(root, ".github", "workflows", "dependency-review.yml"), "utf8");
+  const lock = JSON.parse(readFileSync(path.join(root, ".github", "release-tools", "package-lock.json"), "utf8"));
+  assert.match(policy, /fail-on-severity: moderate/);
+  assert.match(policy, /fail-on-scopes: runtime, development, unknown/);
+  assert.doesNotMatch(policy, /allow-ghsas:/);
+  assert.match(policy, /allow-dependencies-licenses: pkg:npm\/spdx-exceptions@2\.5\.0\s*$/);
+  assert.equal(lock.packages["node_modules/spdx-exceptions"].version, "2.5.0");
+  assert.equal(lock.packages["node_modules/spdx-exceptions"].license, "CC-BY-3.0");
 });

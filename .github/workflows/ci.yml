@@ -95,6 +95,22 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Set up Node.js for release-tool qualification
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.22.2
+          package-manager-cache: false
+
+      - name: Install locked release publisher without lifecycle scripts
+        working-directory: .github/release-tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit and test release publisher
+        working-directory: .github/release-tools
+        run: |
+          npm audit --audit-level=low
+          node --test publish.test.mjs
+
   windows-local-smoke:
     name: Windows local smoke
     runs-on: windows-latest

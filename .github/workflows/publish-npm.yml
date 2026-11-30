@@ -10,15 +10,24 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: npm-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  publish:
-    name: Publish tagged npm release
+  qualify:
+    name: Qualify tagged npm release without publishing credentials
+    if: github.repository == 'AKzar1el/mcp-web-validator'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       checks: read
-      id-token: write
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      package-sha512: ${{ steps.prepare.outputs.package-sha512 }}
+      version: ${{ steps.prepare.outputs.version }}
+      source-sha: ${{ steps.prepare.outputs.source-sha }}
 
     steps:
       - name: Check out tagged source
@@ -33,24 +42,20 @@ jobs:
         run: |
           set -euo pipefail
           release_sha="$(git rev-parse HEAD)"
+          test "$release_sha" = "$GITHUB_SHA"
           gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${release_sha}/check-runs?filter=latest&per_page=100" |
             jq -e -s --arg sha "$release_sha" '
               [.[].check_runs[] | select(.head_sha == $sha and .app.slug == "github-actions")] as $runs
               | all(["Analyze (actions)", "Analyze (javascript-typescript)"][];
                   . as $name | ($runs | map(select(.name == $name)) | sort_by(.id) | last // {})
                   | .status == "completed" and .conclusion == "success")'
-      # A failed, missing or unfinished scan blocks publication. Run CodeQL on
-      # the exact main commit before creating its release tag.
+      # A failed, missing or unfinished scan blocks publication.
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.18.0
-          registry-url: https://registry.npmjs.org
+          node-version: 22.22.2
           package-manager-cache: false
-
-      - name: Upgrade npm for trusted publishing
-        run: npm install --global npm@11.15.0
 
       - name: Verify tag matches package version
         shell: bash
@@ -58,13 +63,14 @@ jobs:
           set -euo pipefail
           tag_version="${GITHUB_REF_NAME#v}"
           package_version="$(node -p "require('./package.json').version")"
+          [[ "$tag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$tag_version" = "$package_version"
+          test "$GITHUB_REF" = "refs/tags/v$package_version"
 
       - name: Install locked dependencies
         run: npm ci
 
       # Keep release qualification in parity with the local-server CI job.
-      # Browser-dependent MCP contracts must pass before npm publication.
       - name: Build screenshot runtime
         run: npm run build
 
@@ -98,11 +104,144 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Inspect package contents
-        run: npm pack --dry-run
+      - name: Inspect package contents and prepare verified release payload
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          payload="$RUNNER_TEMP/qualified-release"
+          mkdir "$payload"
+          npm pack --ignore-scripts --json --pack-destination "$payload" > "$RUNNER_TEMP/npm-pack.json"
+          test "$(jq -r 'length' "$RUNNER_TEMP/npm-pack.json")" = 1
+          test "$(jq -r '.[0].filename' "$RUNNER_TEMP/npm-pack.json")" = "mcp-web-validator-$version.tgz"
+          mv "$payload/mcp-web-validator-$version.tgz" "$payload/package.tgz"
+          package_digest="$(sha512sum "$payload/package.tgz" | cut -d ' ' -f 1)"
+          printf 'package-sha512=%s\nversion=%s\nsource-sha=%s\n' "$package_digest" "$version" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Publish with npm trusted publishing
-        run: npm publish --provenance --access public
+      - name: Upload qualified package
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qualified-npm-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualified-release/package.tgz
+          if-no-files-found: error
+          retention-days: 3
+
+  prepare-publisher:
+    name: Prepare locked publisher on an independent unprivileged runner
+    if: github.repository == 'AKzar1el/mcp-web-validator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      tools-sha512: ${{ steps.prepare.outputs.tools-sha512 }}
+      source-sha: ${{ steps.prepare.outputs.source-sha }}
+
+    steps:
+      - name: Check out publisher source from the tagged revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/release-tools
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.22.2
+          package-manager-cache: false
+
+      - name: Install locked release publisher without lifecycle scripts
+        working-directory: .github/release-tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit and test release publisher
+        working-directory: .github/release-tools
+        run: |
+          npm audit --audit-level=low
+          node --test publish.test.mjs
+
+      - name: Prepare separately qualified publisher payload
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha="$(git rev-parse HEAD)"
+          test "$source_sha" = "$GITHUB_SHA"
+          payload="$RUNNER_TEMP/qualified-publisher"
+          mkdir "$payload"
+          tar -czf "$payload/publisher.tgz" -C .github/release-tools package.json package-lock.json publish.mjs node_modules
+          tools_digest="$(sha512sum "$payload/publisher.tgz" | cut -d ' ' -f 1)"
+          printf 'tools-sha512=%s\nsource-sha=%s\n' "$tools_digest" "$source_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Upload qualified publisher
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qualified-npm-publisher-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualified-publisher/publisher.tgz
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Publish with npm trusted publishing
+    needs: [qualify, prepare-publisher]
+    if: github.repository == 'AKzar1el/mcp-web-validator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Set up Node.js without registry credentials
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.22.2
+          package-manager-cache: false
+
+      - name: Download exact qualified package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.qualify.outputs.artifact-id }}
+          path: ${{ runner.temp }}/qualified-release
+          merge-multiple: true
+
+      - name: Download exact independently qualified publisher
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare-publisher.outputs.artifact-id }}
+          path: ${{ runner.temp }}/qualified-publisher
+          merge-multiple: true
+
+      - name: Verify payload and publish exact tarball with provenance
+        shell: bash
+        env:
+          PACKAGE_SHA512: ${{ needs.qualify.outputs.package-sha512 }}
+          TOOLS_SHA512: ${{ needs.prepare-publisher.outputs.tools-sha512 }}
+          RELEASE_VERSION: ${{ needs.qualify.outputs.version }}
+          SOURCE_SHA: ${{ needs.qualify.outputs.source-sha }}
+          TOOLS_SOURCE_SHA: ${{ needs.prepare-publisher.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PACKAGE_SHA512" =~ ^[0-9a-f]{128}$ ]]
+          [[ "$TOOLS_SHA512" =~ ^[0-9a-f]{128}$ ]]
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          test "$TOOLS_SOURCE_SHA" = "$SOURCE_SHA"
+          test "$GITHUB_REF" = "refs/tags/v$RELEASE_VERSION"
+          cd "$RUNNER_TEMP/qualified-release"
+          printf '%s  package.tgz\n' "$PACKAGE_SHA512" | sha512sum --check --strict
+          cd "$RUNNER_TEMP/qualified-publisher"
+          printf '%s  publisher.tgz\n' "$TOOLS_SHA512" | sha512sum --check --strict
+          tools="$(mktemp -d "$RUNNER_TEMP/publisher.XXXXXXXX")"
+          tar -xzf publisher.tgz -C "$tools" --no-same-owner --no-same-permissions
+          node "$tools/publish.mjs" --publish "$RUNNER_TEMP/qualified-release/package.tgz" "$RELEASE_VERSION" "$PACKAGE_SHA512" "$SOURCE_SHA"
 
   publish-registry:
     name: Publish Registry metadata after npm

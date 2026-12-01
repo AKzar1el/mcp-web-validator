@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
+import { constants } from "node:fs";
+import { mkdtemp, mkdir, writeFile, readFile, rm, truncate, symlink } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { c as pack } from "tar";
 import npmPublish from "libnpmpublish";
-import { inspectArtifact, publishArtifact, validatePublishContext } from "./publish.mjs";
+import { inspectArtifact, publishArtifact, readArtifactFile, validatePublishContext } from "./publish.mjs";
 
 const version = "1.3.58";
 const source = "a".repeat(40);
@@ -27,6 +28,26 @@ async function fixture(value = manifest, files = ["package/package.json", "packa
     return await readFile(file);
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
+
+test("reads bounded regular artifacts through one file handle", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wv-publisher-read-"));
+  try {
+    const file = join(dir, "package.tgz");
+    const bytes = await fixture();
+    await writeFile(file, bytes);
+    assert.deepEqual(await readArtifactFile(file), bytes);
+    await assert.rejects(readArtifactFile(dir));
+    if (constants.O_NOFOLLOW !== undefined) {
+      const link = join(dir, "linked.tgz");
+      await symlink(file, link);
+      await assert.rejects(readArtifactFile(link));
+    }
+    await truncate(file, 0);
+    await assert.rejects(readArtifactFile(file), /Invalid artifact file/);
+    await truncate(file, 32 * 1024 * 1024 + 1);
+    await assert.rejects(readArtifactFile(file), /Invalid artifact file/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
 
 test("inspects exact tarball identity and checksum", async () => {
   const bytes = await fixture();

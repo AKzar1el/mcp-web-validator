@@ -1,7 +1,8 @@
 // Copyright (c) 2026 AKzar1el and Web Validator contributors
 // SPDX-License-Identifier: MIT
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import core from "@actions/core";
@@ -96,12 +97,30 @@ export async function publishArtifact(bytes, version, digest, sourceSha, env = p
   return { version, sha512: artifact.sha512, entries: artifact.entries };
 }
 
+export async function readArtifactFile(file) {
+  // Validate and read the same opened file, not a pathname checked earlier.
+  // On platforms supporting these flags, reject symlinks and avoid blocking on FIFOs.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+  const handle = await open(file, flags);
+  try {
+    const info = await handle.stat();
+    if (!info.isFile() || !Number.isSafeInteger(info.size) || info.size < 1 || info.size > maxArchiveBytes) fail("Invalid artifact file");
+    const bytes = Buffer.alloc(info.size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (bytesRead === 0) break;
+      offset += bytesRead;
+    }
+    if (offset !== info.size) fail("Artifact size changed while reading");
+    return bytes.subarray(0, offset);
+  } finally { await handle.close(); }
+}
+
 async function main() {
   const [mode, file, version, digest, sourceSha, ...extra] = process.argv.slice(2);
   if (extra.length || !file || !version || !digest || !["--inspect", "--publish"].includes(mode) || (mode === "--inspect" && sourceSha !== undefined)) fail("Usage: publish.mjs --inspect FILE VERSION SHA512 | --publish FILE VERSION SHA512 SOURCE_SHA");
-  const info = await stat(file);
-  if (!info.isFile() || info.size < 1 || info.size > maxArchiveBytes) fail("Invalid artifact file");
-  const bytes = await readFile(file);
+  const bytes = await readArtifactFile(file);
   if (mode === "--inspect") {
     const artifact = await inspectArtifact(bytes, version, digest);
     console.log(JSON.stringify({ mode: "inspection-only", version, sha512: artifact.sha512, entries: artifact.entries }));

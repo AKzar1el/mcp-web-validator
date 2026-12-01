@@ -6,7 +6,7 @@ Use this file with the repository README to install the local stdio MCP server.
 
 - Node.js 22.12.0 or newer
 - npm
-- No API keys or environment variables are required
+- No Web Validator API keys or environment variables are required for ordinary local operation. Optional live CrUX queries require an existing local key; optional local Nu checking, workspace confinement and browser/cache configuration have separate settings.
 
 ## Install and build
 
@@ -108,10 +108,10 @@ Run the repository checks before enabling the server:
 npm run check
 ```
 
-The local server exposes these tools over stdio:
+The local server exposes, among others, these tools over stdio:
 
-- `html.local` and `html.url` for W3C HTML validation
-- `css.local` for W3C CSS validation
+- `html.local` and `html.url` for HTML validation, with explicit local Nu checking available when configured
+- `css.local` for W3C CSS validation or optional offline Stylelint checking
 - `seo.metadata` for local SEO and accessibility-signal checks
 - `links.broken` for bounded public-link checks
 - `schema.markup` for JSON-LD syntax checks
@@ -122,3 +122,6 @@ The local tools may read selected files, contact W3C validators or eligible
 public URLs, and write screenshot PNGs when explicitly called. Use only inputs
 the user is authorized to inspect. The repository also documents a separate
 hosted HTTP app; that hosted app is not required for these local stdio setups.
+
+For the complete source catalog, runtime differences, a safe first offline call
+and troubleshooting, consult the [handbook](docs/handbook/README.md).

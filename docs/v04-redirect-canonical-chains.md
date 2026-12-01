@@ -6,12 +6,12 @@
 
 | Surface | Tool | Inputs |
 | --- | --- | --- |
-| Local Node/stdio | \`http.redirect_chain\` | Up to eight offline supplied HTTP response hops, or one bounded public live URL |
-| Hosted Cloudflare Worker | \`review_redirect_canonical_chains\` | Same offline mode; limited same-origin live HTTP chain and static final HTML fetch |
+| Local Node/stdio | `http.redirect_chain` | Up to eight offline supplied HTTP response hops, or one bounded public live URL |
+| Hosted Cloudflare Worker | `review_redirect_canonical_chains` | Same offline mode; limited same-origin live HTTP chain and static final HTML fetch |
 
 ### Offline example
 
-\`\`\`json
+```json
 {
   "source_url": "https://example.com/",
   "expected_destination": "https://example.com/articles/",
@@ -26,24 +26,24 @@
     }
   ]
 }
-\`\`\`
+```
 
 - Every observation is a *previously observed* HTTP response. Only the first URL is required to match the explicit source. Subsequent URLs must match the preceding HTTP Location or are flagged as mismatched.
-- Optional \`canonicals\` contains up to four already observed canonical href strings, including from a supplied HTTP \`Link: <...>; rel=\"canonical\"\` response header. Static HTML canonicals are extracted separately from \`head > link[rel~=canonical]\`; JavaScript is not executed.
-- Optional \`x_robots_tag\` accepts up to eight small HTTP header values; \`[]\` means checked and absent. Optional \`robots_allowed\` is independent caller-supplied access evidence. Missing HTML and unobserved headers remain **unknown**.
-- Optional \`expected_destination\` is the only basis for claiming that a complete chain resolves to a different destination than expected. Without it, the tool does not claim a wrong target.
+- Optional `canonicals` contains up to four already observed canonical href strings, including from a supplied HTTP `Link: <...>; rel=\"canonical\"` response header. Static HTML canonicals are extracted separately from `head > link[rel~=canonical]`; JavaScript is not executed.
+- Optional `x_robots_tag` accepts up to eight small HTTP header values; `[]` means checked and absent. Optional `robots_allowed` is independent caller-supplied access evidence. Missing HTML and unobserved headers remain **unknown**.
+- Optional `expected_destination` is the only basis for claiming that a complete chain resolves to a different destination than expected. Without it, the tool does not claim a wrong target.
 - At most eight response hops, 1 MiB UTF-8 HTML bytes per hop, 1.5 MB cumulative HTML bytes, 24 findings and bounded canonical/header/URL evidence. Raw URLs, query tokens, HTML, headers and expected targets are never returned.
 - For HTML larger than V03's independent 150 KB crawler-matrix limit, V04 extracts at most 64 relevant robots-meta elements into a bounded temporary document for shared indexing-directive analysis. Excessive or incomplete metadata stays **unknown**, never incorrectly certified clean.
 
 ### Live example
 
-\`\`\`json
+```json
 { "url": "https://example.com/", "expected_destination": "https://example.com/articles/" }
-\`\`\`
+```
 
 The live mode starts at a safe query-free authorized HTTP(S) URL. It follows **only same-origin, query-free, no-HTTPS-downgrade** redirect destinations. Off-origin or query-bearing redirects remain evidence in the report but are never automatically fetched. Local Node probes use the existing DNS-resolved, public-address-pinned HTTP transport with up to five followed redirects and a 12-second deadline. The hosted Worker uses the existing V01 guarded HTTP probe (up to four observed responses), then makes one **independent, limited** GET for static HTML if the final sampled status was 2xx. This second fetch may observe a change in the site; mismatch or failure is surfaced as incomplete HTML evidence. Every hosted outgoing GET is rate-limited using the existing site-audit limiter. No cookies, browser, GSC/GA4 authorization, crawler impersonation, login, scheduler, storage or production write is performed.
 
-Local live mode also inspects a small set of HTTP \`Link\` canonical header declarations; hosted live mode interprets canonical links present in final static HTML. The offline comparison supports supplied HTTP canonical headers for both runtimes.
+Local live mode also inspects a small set of HTTP `Link` canonical header declarations; hosted live mode interprets canonical links present in final static HTML. The offline comparison supports supplied HTTP canonical headers for both runtimes.
 
 ### Report interpretation
 

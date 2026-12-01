@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { readBoundedRegularFile } from "./bounded-file.js";
 import { resolveLocalFileWithinWorkspaceRoot } from "./network.js";
 import type { ScreenshotResult } from "./screenshot.js";
 
@@ -40,12 +41,10 @@ function pngDimensions(buffer: Buffer): { width: number; height: number } {
 }
 
 async function boundedPng(pathname: string): Promise<Buffer> {
-  const info = await fs.lstat(pathname);
-  if (!info.isFile() || info.isSymbolicLink()
-    || info.size < 24 || info.size > MAX_VISUAL_DIFF_PNG_BYTES) {
-    throw new Error("PNG is not a bounded regular file");
-  }
-  return fs.readFile(pathname);
+  return readBoundedRegularFile(pathname, {
+    minBytes: 24, maxBytes: MAX_VISUAL_DIFF_PNG_BYTES,
+    invalidMessage: "PNG is not a bounded regular file",
+  });
 }
 
 /** Compare one screenshot with a same-named baseline; no image bytes or DOM values escape. */

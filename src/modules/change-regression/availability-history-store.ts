@@ -10,6 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { readBoundedRegularFile } from "../../bounded-file.js";
 import {
   AVAILABILITY_FAILURE_CODES,
   validateAvailabilityObservation,
@@ -81,18 +82,17 @@ async function historyPath(root: string, create: boolean): Promise<string> {
 
 async function readHistory(root: string): Promise<PersistedRecord[]> {
   const file = await historyPath(root, false);
-  const info = await fs.lstat(file).catch((cause: NodeJS.ErrnoException) => {
+  const bytes = await readBoundedRegularFile(file, {
+    maxBytes: MAX_AVAILABILITY_HISTORY_FILE_BYTES, singleLink: true,
+    invalidMessage: "Availability history must be a bounded regular file, not a link.",
+  }).catch((cause: NodeJS.ErrnoException) => {
     if (cause.code === "ENOENT") return undefined;
     throw cause;
   });
-  if (!info) return [];
-  if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1 ||
-    info.size > MAX_AVAILABILITY_HISTORY_FILE_BYTES) {
-    throw new Error("Availability history must be a bounded regular file, not a link.");
-  }
+  if (!bytes) return [];
   let candidate: unknown;
   try {
-    candidate = JSON.parse(await fs.readFile(file, "utf8"));
+    candidate = JSON.parse(bytes.toString("utf8"));
   } catch {
     throw new Error("Availability history is unreadable; nothing was changed.");
   }

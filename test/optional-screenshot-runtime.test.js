@@ -179,16 +179,27 @@ test("opt-in workspace root replaces screenshot output links without overwriting
     // Windows may return the long path when the temp root used an 8.3 alias.
     assert.equal(await fs.realpath(captures[0].outputPath), await fs.realpath(outputFile));
     assert.equal(await fs.readFile(outsideFile, "utf8"), "external sentinel");
-    assert.equal(await fs.readFile(outputFile, "utf8"), "new screenshot");
-    assert.equal((await fs.stat(outputFile)).nlink, 1);
-
-    await fs.unlink(outputFile);
+    const hardLinkReplacement = await fs.open(outputFile, "r");
     try {
-      await fs.symlink(outsideFile, outputFile, "file");
-      await captureScreenshots(htmlFile, outputDir, [{ name: "test", width: 375, height: 812 }], runtime);
+      assert.equal((await hardLinkReplacement.stat()).nlink, 1);
+      assert.equal(await hardLinkReplacement.readFile("utf8"), "new screenshot");
+    } finally { await hardLinkReplacement.close(); }
+
+    // Use a distinct fixture for the symlink scenario; do not check and reopen
+    // a pathname that has deliberately been replaced by another file.
+    const symlinkOutputDir = path.join(workspace, "symlink-screenshots");
+    const symlinkOutputFile = path.join(symlinkOutputDir, "test_375x812.png");
+    await fs.mkdir(symlinkOutputDir);
+    try {
+      await fs.symlink(outsideFile, symlinkOutputFile, "file");
+      await captureScreenshots(htmlFile, symlinkOutputDir, [{ name: "test", width: 375, height: 812 }], runtime);
       assert.equal(await fs.readFile(outsideFile, "utf8"), "external sentinel");
-      assert.equal(await fs.readFile(outputFile, "utf8"), "new screenshot");
-      assert.equal((await fs.lstat(outputFile)).isSymbolicLink(), false);
+      const symlinkReplacement = await fs.open(symlinkOutputFile, "r");
+      try {
+        assert.equal(await symlinkReplacement.readFile("utf8"), "new screenshot");
+      } finally { await symlinkReplacement.close(); }
+      assert.equal((await fs.lstat(symlinkOutputFile)).isSymbolicLink(), false);
+      assert.deepEqual((await fs.readdir(symlinkOutputDir)).filter((name) => name.endsWith(".tmp")), []);
     } catch (error) {
       if (!["EPERM", "EACCES", "ENOSYS"].includes(error?.code)) throw error;
       t.diagnostic("File symlinks unavailable; hard-link overwrite regression still exercised");

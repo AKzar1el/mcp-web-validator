@@ -5,9 +5,10 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildDeepAuditPlan } from "../scripts/deep-audit-optional.mjs";
+import { buildDeepAuditPlan, readSiteOneReport } from "../scripts/deep-audit-optional.mjs";
 
 test("optional external crawler cannot execute without explicit insecure HTTP configuration", () => {
   const env = { ...process.env };
@@ -117,3 +118,26 @@ test("deep audit CLI dry run returns a bounded plan without launching a crawler"
   assert.ok(plan.args.includes("--max-visited-urls=2"));
   assert.deepEqual(readdirSync(cwd), []);
 }));
+
+test("SiteOne report reader rejects invalid file sizes and links without launching a crawler", async (t) => {
+  const dir = await fs.mkdtemp(join(tmpdir(), "wv-siteone-report-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const report = join(dir, "report.json");
+  const contents = Buffer.from(JSON.stringify({ stats: { totalUrls: 1 } }));
+  await fs.writeFile(report, contents);
+  assert.deepEqual(await readSiteOneReport(report), contents);
+  await fs.writeFile(report, Buffer.alloc(19));
+  await assert.rejects(readSiteOneReport(report), /bounded JSON audit report/);
+  await fs.writeFile(report, Buffer.alloc(2_000_001));
+  await assert.rejects(readSiteOneReport(report), /bounded JSON audit report/);
+  await assert.rejects(readSiteOneReport(dir));
+  await fs.writeFile(report, contents);
+  const link = join(dir, "linked.json");
+  try { await fs.symlink(report, link, "file"); }
+  catch (error) {
+    if (!["EPERM", "EACCES", "ENOSYS"].includes(error?.code)) throw error;
+    t.diagnostic("File symlink creation unavailable; report size regressions still exercised");
+    return;
+  }
+  await assert.rejects(readSiteOneReport(link));
+});

@@ -185,16 +185,21 @@ test("opt-in workspace root replaces screenshot output links without overwriting
       assert.equal(await hardLinkReplacement.readFile("utf8"), "new screenshot");
     } finally { await hardLinkReplacement.close(); }
 
-    await fs.unlink(outputFile);
+    // Use a distinct fixture for the symlink scenario; do not check and reopen
+    // a pathname that has deliberately been replaced by another file.
+    const symlinkOutputDir = path.join(workspace, "symlink-screenshots");
+    const symlinkOutputFile = path.join(symlinkOutputDir, "test_375x812.png");
+    await fs.mkdir(symlinkOutputDir);
     try {
-      await fs.symlink(outsideFile, outputFile, "file");
-      await captureScreenshots(htmlFile, outputDir, [{ name: "test", width: 375, height: 812 }], runtime);
+      await fs.symlink(outsideFile, symlinkOutputFile, "file");
+      await captureScreenshots(htmlFile, symlinkOutputDir, [{ name: "test", width: 375, height: 812 }], runtime);
       assert.equal(await fs.readFile(outsideFile, "utf8"), "external sentinel");
-      const symlinkReplacement = await fs.open(outputFile, "r");
+      const symlinkReplacement = await fs.open(symlinkOutputFile, "r");
       try {
         assert.equal(await symlinkReplacement.readFile("utf8"), "new screenshot");
       } finally { await symlinkReplacement.close(); }
-      assert.equal((await fs.lstat(outputFile)).isSymbolicLink(), false);
+      assert.equal((await fs.lstat(symlinkOutputFile)).isSymbolicLink(), false);
+      assert.deepEqual((await fs.readdir(symlinkOutputDir)).filter((name) => name.endsWith(".tmp")), []);
     } catch (error) {
       if (!["EPERM", "EACCES", "ENOSYS"].includes(error?.code)) throw error;
       t.diagnostic("File symlinks unavailable; hard-link overwrite regression still exercised");

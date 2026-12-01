@@ -5,6 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { readBoundedRegularFile } from "./bounded-file.js";
 
 export const MAX_AUDIT_HISTORY = 10;
 export const MAX_AUDIT_SNAPSHOT_BYTES = 60_000;
@@ -142,17 +143,17 @@ async function historyFile(rootDirectory: string, create: boolean): Promise<stri
 
 async function readHistory(rootDirectory: string): Promise<PersistedItem[]> {
   const file = await historyFile(rootDirectory, false);
-  const info = await fs.lstat(file).catch((error: NodeJS.ErrnoException) => {
+  const bytes = await readBoundedRegularFile(file, {
+    maxBytes: MAX_HISTORY_FILE_BYTES, singleLink: true,
+    invalidMessage: "History must be a bounded regular file, not a link or oversized file.",
+  }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return undefined;
     throw error;
   });
-  if (!info) return [];
-  if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1 || info.size > MAX_HISTORY_FILE_BYTES) {
-    throw new Error("History must be a bounded regular file, not a link or oversized file.");
-  }
+  if (!bytes) return [];
   let parsed: unknown;
   try {
-    parsed = JSON.parse(await fs.readFile(file, "utf8"));
+    parsed = JSON.parse(bytes.toString("utf8"));
   } catch {
     throw new Error("Audit history is unreadable or corrupt; no stored versions were modified.");
   }

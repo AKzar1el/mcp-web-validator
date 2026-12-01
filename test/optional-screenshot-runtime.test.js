@@ -179,15 +179,21 @@ test("opt-in workspace root replaces screenshot output links without overwriting
     // Windows may return the long path when the temp root used an 8.3 alias.
     assert.equal(await fs.realpath(captures[0].outputPath), await fs.realpath(outputFile));
     assert.equal(await fs.readFile(outsideFile, "utf8"), "external sentinel");
-    assert.equal(await fs.readFile(outputFile, "utf8"), "new screenshot");
-    assert.equal((await fs.stat(outputFile)).nlink, 1);
+    const hardLinkReplacement = await fs.open(outputFile, "r");
+    try {
+      assert.equal((await hardLinkReplacement.stat()).nlink, 1);
+      assert.equal(await hardLinkReplacement.readFile("utf8"), "new screenshot");
+    } finally { await hardLinkReplacement.close(); }
 
     await fs.unlink(outputFile);
     try {
       await fs.symlink(outsideFile, outputFile, "file");
       await captureScreenshots(htmlFile, outputDir, [{ name: "test", width: 375, height: 812 }], runtime);
       assert.equal(await fs.readFile(outsideFile, "utf8"), "external sentinel");
-      assert.equal(await fs.readFile(outputFile, "utf8"), "new screenshot");
+      const symlinkReplacement = await fs.open(outputFile, "r");
+      try {
+        assert.equal(await symlinkReplacement.readFile("utf8"), "new screenshot");
+      } finally { await symlinkReplacement.close(); }
       assert.equal((await fs.lstat(outputFile)).isSymbolicLink(), false);
     } catch (error) {
       if (!["EPERM", "EACCES", "ENOSYS"].includes(error?.code)) throw error;

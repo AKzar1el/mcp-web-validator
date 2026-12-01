@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: MIT
 import { spawn } from "node:child_process";
 import { lookup } from "node:dns/promises";
-import { mkdir, mkdtemp, readFile, realpath, lstat, stat, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { mkdir, mkdtemp, open, realpath, lstat, writeFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -159,18 +160,41 @@ async function executePlan(plan) {
     throw error;
   }
   const report = path.join(runDir, "report.json");
-  const meta = await stat(report);
-  if (!meta.isFile() || meta.size < 20 || meta.size > 2_000_000) {
-    throw new Error("SiteOne completed without a bounded JSON audit report");
-  }
-  const audit = JSON.parse(await readFile(report, "utf8"));
+  const bytes = await readSiteOneReport(report);
+  const audit = JSON.parse(bytes.toString("utf8"));
   if (!audit || typeof audit !== "object" || Array.isArray(audit)
     || !Number.isSafeInteger(audit.stats?.totalUrls)
     || audit.stats.totalUrls < 1 || audit.stats.totalUrls > plan.maxPages
     || (Array.isArray(audit.error) && audit.error.length > 0)) {
     throw new Error("SiteOne returned an empty, partial or out-of-budget audit report");
   }
-  return { runDir, reportBytes: meta.size, urlsCrawled: audit.stats.totalUrls };
+  return { runDir, reportBytes: bytes.length, urlsCrawled: audit.stats.totalUrls };
+}
+
+// Keep the standalone CLI usable without requiring a TypeScript build.
+export async function readSiteOneReport(report) {
+  const invalid = () => new Error("SiteOne completed without a bounded JSON audit report");
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+  const handle = await open(report, flags);
+  try {
+    const info = await handle.stat({ bigint: true });
+    const entry = await lstat(report, { bigint: true });
+    if (!info.isFile() || !entry.isFile() || entry.isSymbolicLink() ||
+      info.dev !== entry.dev || info.ino !== entry.ino ||
+      info.size < 20n || info.size > 2_000_000n) throw invalid();
+    const size = Number(info.size);
+    const bytes = Buffer.alloc(size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (bytesRead === 0) break;
+      offset += bytesRead;
+    }
+    const after = await handle.stat({ bigint: true });
+    if (offset !== size || after.size !== info.size || after.mtimeNs !== info.mtimeNs ||
+      after.ctimeNs !== info.ctimeNs) throw invalid();
+    return bytes.subarray(0, offset);
+  } finally { await handle.close(); }
 }
 
 async function main() {

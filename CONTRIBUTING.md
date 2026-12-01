@@ -19,6 +19,8 @@ AI assistance and automated dependency proposals do not themselves have legal ca
 
 Start with the [good first issue list](https://github.com/AKzar1el/mcp-web-validator/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Each scoped task identifies the relevant source or test file, expected behavior, and a local acceptance command. Comment on an issue before beginning to avoid duplicate work. A useful first contribution may be an offline regression test, a reproducible example, or a documentation correction; no production credentials or paid service are needed. Ask for feedback early rather than expanding scope.
 
+If the issue list is empty, choose a bounded investigation from the [documentation review assignments](docs/handbook/documentation-review.md), propose the scope and report actual independent findings. The [handbook](docs/handbook/README.md) connects user tasks to the feature guides, runtime source and tests. Credit genuine authorship and review separately, and identify any AI assistance without fabricating another person's contribution or sign-off.
+
 ## Repository structure
 
 - `src/` contains the local npm/stdio MCP server. It can work with user-selected workspace files and create screenshots.

@@ -4,22 +4,22 @@ V09 is a local-only, bounded diagnostic for comparing **the same authorized HTML
 
 ## MCP entry point
 
-Local Node/stdio: \`browser.viewport_parity\`
+Local Node/stdio: `browser.viewport_parity`
 
 Modes:
 
-1. \`supplied_html\`: pass \`page_url\` and \`html\` already obtained through an authorized source. No website request is made. The same inert HTML is rendered twice with its inline styles (including CSS media queries), but all JavaScript and external resources are disabled.
-2. \`public_html\`: pass a safe query-free public \`url\`. Reuse V07's guarded public HTML fetch: one robots.txt request and, only if explicitly allowed, a single HTTP 200 text/html GET with DNS-pinned public-address protection and **no redirects**. Then compare the same HTML in the two isolated viewports.
+1. `supplied_html`: pass `page_url` and `html` already obtained through an authorized source. No website request is made. The same inert HTML is rendered twice with its inline styles (including CSS media queries), but all JavaScript and external resources are disabled.
+2. `public_html`: pass a safe query-free public `url`. Reuse V07's guarded public HTML fetch: one robots.txt request and, only if explicitly allowed, a single HTTP 200 text/html GET with DNS-pinned public-address protection and **no redirects**. Then compare the same HTML in the two isolated viewports.
 
 ### Example
 
-\`\`\`json
+```json
 {
   "mode": "supplied_html",
   "page_url": "https://example.com/",
   "html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Sample</title><style>@media(max-width:600px){nav{display:none}}</style></head><body><nav><a href=\"/guide\">Guide</a></nav><main><h1>Sample</h1><details><summary>More</summary><p>Details</p></details></main></body></html>"
 }
-\`\`\`
+```
 
 ### Fixed browser settings
 
@@ -33,7 +33,7 @@ Modes:
 | External CSS/JS/images/fonts/API | Aborted | Aborted |
 | Browser process | Same fresh sandboxed Chromium; separate page per viewport | Same |
 
-No Googlebot impersonation, user login, browser history, persistent storage, screenshots, form submissions, link activation or arbitrary button clicks are used. The **only native interaction performed** is an optional touch-tap on a visible \`<details><summary>\` in the mobile view and Enter on the desktop summary, with script execution disabled. Up to 12 real Tab focus steps per viewport are observed without activating controls.
+No Googlebot impersonation, user login, browser history, persistent storage, screenshots, form submissions, link activation or arbitrary button clicks are used. The **only native interaction performed** is an optional touch-tap on a visible `<details><summary>` in the mobile view and Enter on the desktop summary, with script execution disabled. Up to 12 real Tab focus steps per viewport are observed without activating controls.
 
 ## What the report means
 
@@ -42,7 +42,7 @@ The fixed, redacted output measures:
 - Whether title, description, first H1, canonical hints, noindex declarations and JSON-LD block counts agree; **equivalence of counts is not validation of structured-data payload correctness**.
 - Main-text tokens present in each DOM versus *visibly rendered* with computed CSS. CSS-hidden mobile text is **not** reported as missing from the DOM. Hidden tab or accordion content may be intentional and can still be relevant to indexing.
 - Up to 120 same-origin, query-free internal anchor targets and visible/navigation subsets. A collapsed mobile menu that keeps links in the DOM is **not** reported as missing page links; visible navigation differences are informational.
-- Horizontal overflow against the **requested physical CSS viewport width**, including cases where mobile emulation expands \`window.innerWidth\` to fit oversized elements. This is a review lead, not a verified visitor experience when external resources are blocked.
+- Horizontal overflow against the **requested physical CSS viewport width**, including cases where mobile emulation expands `window.innerWidth` to fit oversized elements. This is a review lead, not a verified visitor experience when external resources are blocked.
 - Up to 120 inspected interactive controls, 12 Tab targets, presence of native summary toggle, and controls with a bounding-box width/height below 24 CSS pixels. Small targets are informational; WCAG spacing exemptions and actual usability are **not** certified.
 
 Full-resource, fully hydrated mobile versus desktop rendering requires a separately authorized browser/resource-loading workflow. V09 deliberately does **not** load a site framework, third-party CSS, API data, lazy-loaded interactive elements or dynamically served mobile-specific documents. It cannot establish Google Web Rendering Service behavior, indexed content, Core Web Vitals or search-ranking causality.

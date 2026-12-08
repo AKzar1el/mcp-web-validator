@@ -67,7 +67,7 @@
     "@types/pngjs": "6.0.5",
     "fast-check": "4.11.0",
     "oxc-parser": "0.160.0",
-    "puppeteer": "25.19.0",
+    "puppeteer": "26.0.0",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
   },

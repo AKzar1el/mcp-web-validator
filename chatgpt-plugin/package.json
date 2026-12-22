@@ -15,20 +15,20 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "cheerio": "^1.0.0",
     "encoding-sniffer": "1.0.2",
     "ipaddr.js": "^2.5.0",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.35",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.9.2",
+    "@cloudflare/vitest-plugin": "^1.13.0",
     "@vitest/coverage-istanbul": "5.1.2",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.1",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.176.0"
   },
   "overrides": {
     "undici": "^7.30.1",

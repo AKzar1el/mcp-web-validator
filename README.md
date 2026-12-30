@@ -18,6 +18,10 @@ An MCP server for HTML and CSS validation, technical SEO and accessibility check
 - Support: [digestseo.com/support](https://digestseo.com/support/)
 - Privacy: [digestseo.com/privacy](https://digestseo.com/privacy/)
 
+**Start here:** [Choose local or hosted](#choose-the-right-surface) · [Configure a client](#configure-a-local-client) · [Local tools](#tools) · [Hosted tools](#hosted-app-tools) · [Security and privacy](#privacy-policy).
+
+The npm badge identifies the published local package. Source, local package releases, and hosted deployments may differ; see [CHANGELOG.md](CHANGELOG.md) and the [handbook](docs/handbook/README.md) for release and setup details.
+
 ## Choose the right surface
 
 This repository contains two deliberately separate MCP surfaces:
